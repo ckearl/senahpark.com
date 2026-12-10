@@ -33,7 +33,9 @@ export async function readSession(cookieValue?: string): Promise<{ email: string
 
 export function allowedOrigins(): string[] {
 	const site = process.env.LINKS_SITE_ORIGIN || "https://senahpark.com";
-	return [site, "https://senahpark.com", "https://www.senahpark.com", "https://prod.d6zzdrt2r6jb8.amplifyapp.com", "http://localhost:3000"];
+	const list = [site, "https://senahpark.com", "https://www.senahpark.com", "https://prod.d6zzdrt2r6jb8.amplifyapp.com"];
+	if (process.env.NODE_ENV === "development") list.push("http://localhost:3000");
+	return list;
 }
 
 /** Throws a 403 Response unless the request comes from our own pages with a JSON body. */

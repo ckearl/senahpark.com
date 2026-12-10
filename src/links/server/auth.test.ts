@@ -107,7 +107,16 @@ describe("session", () => {
 		await expect(readSession(undefined)).resolves.toBeNull();
 	});
 
+	it("localhost is only an allowed origin in development", async () => {
+		const { allowedOrigins } = await import("./session");
+		vi.stubEnv("NODE_ENV", "production");
+		expect(allowedOrigins()).not.toContain("http://localhost:3000");
+		vi.stubEnv("NODE_ENV", "development");
+		expect(allowedOrigins()).toContain("http://localhost:3000");
+	});
+
 	it("assertSameOrigin rejects foreign origin and non-JSON", () => {
+		vi.stubEnv("NODE_ENV", "development");
 		const req = (origin: string, type = "application/json") =>
 			new Request("https://senahpark.com/api/links/draft", { method: "PUT", headers: { origin, "content-type": type } });
 		expect(() => assertSameOrigin(req("https://senahpark.com"))).not.toThrow();

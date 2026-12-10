@@ -1,0 +1,144 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { seedDoc } from "@/links/seed";
+
+process.env.LINKS_TABLE = "t";
+process.env.LINKS_BUCKET = "b";
+process.env.LINKS_ALLOWED_EMAILS = "senah@example.com";
+process.env.LINKS_SESSION_SECRET = "s".repeat(48);
+process.env.LINKS_FROM_EMAIL = "studio@senahpark.com";
+
+let signedIn = true;
+vi.mock("next/headers", () => ({
+	cookies: async () => ({ get: () => (signedIn ? { value: "ok" } : undefined), set: vi.fn(), delete: vi.fn() }),
+}));
+vi.mock("@/links/server/session", async (orig) => ({
+	...(await orig<typeof import("@/links/server/session")>()),
+	readSession: async (v?: string) => (v === "ok" ? { email: "senah@example.com" } : null),
+}));
+vi.mock("@/links/server/db", () => ({
+	getDraft: vi.fn(),
+	getLive: vi.fn(),
+	saveDraft: vi.fn(),
+	recordTap: vi.fn(),
+	publishDraft: vi.fn(),
+	listHistory: vi.fn(),
+	getHistory: vi.fn(),
+	getTaps: vi.fn(),
+}));
+vi.mock("@/links/server/s3", async (orig) => ({
+	...(await orig<typeof import("@/links/server/s3")>()),
+	presignUpload: vi.fn(async () => ({ url: "https://s3", fields: {}, publicUrl: "https://s3/media/x.webp" })),
+}));
+
+const db = await import("@/links/server/db");
+const draftRoute = await import("./draft/route");
+const uploadRoute = await import("./upload/route");
+const tapRoute = await import("./tap/route");
+
+const req = (method: string, body?: unknown, headers: Record<string, string> = {}) =>
+	new Request("https://senahpark.com/api/links/x", {
+		method,
+		headers: { origin: "https://senahpark.com", "content-type": "application/json", ...headers },
+		body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+	});
+
+beforeEach(() => {
+	signedIn = true;
+	vi.mocked(db.getDraft).mockReset();
+	vi.mocked(db.getLive).mockReset();
+	vi.mocked(db.saveDraft).mockReset();
+	vi.mocked(db.recordTap).mockReset();
+});
+
+describe("draft route", () => {
+	it("unauthenticated draft GET → 401", async () => {
+		signedIn = false;
+		const res = await draftRoute.GET(req("GET"));
+		expect(res.status).toBe(401);
+	});
+
+	it("draft GET falls back to seed when table empty", async () => {
+		vi.mocked(db.getDraft).mockResolvedValue(null);
+		vi.mocked(db.getLive).mockResolvedValue(null);
+		const res = await draftRoute.GET(req("GET"));
+		const body = await res.json();
+		expect(res.status).toBe(200);
+		expect(body.rev).toBe(0);
+		expect(body.live).toBeNull();
+		expect(body.doc.blocks.length).toBeGreaterThan(0);
+	});
+
+	it("draft GET falls back to live when there's no draft", async () => {
+		const live = seedDoc();
+		live.meta.title = "from live";
+		vi.mocked(db.getDraft).mockResolvedValue(null);
+		vi.mocked(db.getLive).mockResolvedValue({ doc: live, publishedAt: "x" });
+		const body = await (await draftRoute.GET(req("GET"))).json();
+		expect(body.doc.meta.title).toBe("from live");
+	});
+
+	it("PUT draft 409 on conflict", async () => {
+		vi.mocked(db.saveDraft).mockResolvedValue({ ok: false, conflict: true, rev: 9 });
+		const res = await draftRoute.PUT(req("PUT", { doc: seedDoc(), rev: 3 }));
+		expect(res.status).toBe(409);
+		expect(await res.json()).toEqual({ rev: 9 });
+	});
+
+	it("PUT draft 400 on invalid doc", async () => {
+		const res = await draftRoute.PUT(req("PUT", { doc: { version: 2 }, rev: 3 }));
+		expect(res.status).toBe(400);
+		expect(db.saveDraft).not.toHaveBeenCalled();
+	});
+
+	it("PUT draft 403 from a foreign origin", async () => {
+		const res = await draftRoute.PUT(req("PUT", { doc: seedDoc(), rev: 1 }, { origin: "https://evil.example" }));
+		expect(res.status).toBe(403);
+	});
+});
+
+describe("upload route", () => {
+	it("upload rejects 9 MB and text/plain", async () => {
+		const big = await uploadRoute.POST(req("POST", { contentType: "image/webp", bytes: 9 * 1024 * 1024, ext: "webp" }));
+		expect(big.status).toBe(400);
+		const txt = await uploadRoute.POST(req("POST", { contentType: "text/plain", bytes: 100, ext: "txt" }));
+		expect(txt.status).toBe(400);
+		const ok = await uploadRoute.POST(req("POST", { contentType: "image/webp", bytes: 1000, ext: "webp" }));
+		expect(ok.status).toBe(200);
+	});
+});
+
+describe("tap route", () => {
+	it("tap ignores unknown block id and still 204", async () => {
+		vi.mocked(db.getLive).mockResolvedValue({ doc: seedDoc(), publishedAt: "x" });
+		const unknown = await tapRoute.POST(req("POST", JSON.stringify({ blockId: "nope" }), { "content-type": "text/plain" }));
+		expect(unknown.status).toBe(204);
+		expect(db.recordTap).not.toHaveBeenCalled();
+		const known = await tapRoute.POST(req("POST", JSON.stringify({ blockId: "amazon" }), { "content-type": "text/plain" }));
+		expect(known.status).toBe(204);
+		expect(db.recordTap).toHaveBeenCalledWith("amazon", new Date().toISOString().slice(0, 10));
+	});
+
+	it("tap survives garbage bodies", async () => {
+		const res = await tapRoute.POST(req("POST", "not json", { "content-type": "text/plain" }));
+		expect(res.status).toBe(204);
+	});
+});
+
+describe("sign-in request route", () => {
+	it("answers before doing any work and links to the configured site, not the request origin", async () => {
+		const after = vi.fn();
+		vi.doMock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after }));
+		const login = { requestSignIn: vi.fn() };
+		vi.doMock("@/links/server/login", () => login);
+		vi.stubEnv("NODE_ENV", "production");
+		const { POST } = await import("./auth/request/route");
+		const res = await POST(req("POST", { email: "senah@example.com" }, { origin: "https://www.senahpark.com" }));
+		expect(res.status).toBe(200);
+		expect(login.requestSignIn).not.toHaveBeenCalled();
+		expect(after).toHaveBeenCalledTimes(1);
+		await after.mock.calls[0][0]();
+		expect(login.requestSignIn).toHaveBeenCalledWith("senah@example.com", "https://senahpark.com");
+		vi.unstubAllEnvs();
+	});
+});
