@@ -1,10 +1,12 @@
-import type { JSX, SVGProps } from "react";
+import type { JSX } from "react";
 import type { ArtSticker, TrayKey } from "../types";
 
 /** soft plum-brown outline, like a fineliner on paper */
 export const INK = "#5B4049";
 
-export const line = (w = 2.4): SVGProps<SVGPathElement> => ({
+type Stroke = { stroke: string; strokeWidth: number; strokeLinecap: "round"; strokeLinejoin: "round" };
+
+export const line = (w = 2.4): Stroke => ({
 	stroke: INK,
 	strokeWidth: w,
 	strokeLinecap: "round",
