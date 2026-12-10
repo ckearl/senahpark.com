@@ -5,6 +5,12 @@ vi.mock("./s3", async (orig) => ({
 	...(await orig<typeof import("./s3")>()),
 	copyRemoteImage: vi.fn(async (url: string) => `https://bucket.example/media/copy-of-${encodeURIComponent(url)}`),
 }));
+vi.mock("./safeFetch", () => ({
+	safeFetch: async (u: string, init?: RequestInit) => {
+		if (!/^https?:/.test(u)) throw new Error("blocked");
+		return fetch(u, init);
+	},
+}));
 const { parseOg, unfurl } = await import("./unfurl");
 
 afterEach(() => vi.unstubAllGlobals());

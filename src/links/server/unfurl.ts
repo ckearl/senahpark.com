@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetch } from "./safeFetch";
 import { copyRemoteImage, readLimited } from "./s3";
 
 const MAX_HTML = 2 * 1024 * 1024;
@@ -54,42 +55,24 @@ export function parseOg(html: string, baseUrl: string): { title?: string; image?
 	return out;
 }
 
-function isPublicHttpUrl(raw: string): URL | null {
-	let u: URL;
-	try {
-		u = new URL(raw);
-	} catch {
-		return null;
-	}
-	if (u.protocol !== "http:" && u.protocol !== "https:") return null;
-	const h = u.hostname;
-	if (h === "localhost" || h.endsWith(".local") || h === "[::1]" || /^(127|10|0)\./.test(h) || /^192\.168\./.test(h) || /^169\.254\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) {
-		return null;
-	}
-	return u;
-}
-
 /** Best-effort title + preview image for a pasted link. Never throws; {} when the site won't say. */
 export async function unfurl(raw: string): Promise<{ title?: string; imageUrl?: string }> {
-	const url = isPublicHttpUrl(raw);
-	if (!url) return {};
 	let og: { title?: string; image?: string };
 	try {
-		const res = await fetch(url, {
+		const res = await safeFetch(raw, {
 			signal: AbortSignal.timeout(5000),
-			redirect: "follow",
 			headers: { "user-agent": UA, accept: "text/html,application/xhtml+xml" },
 		});
 		if (!res.ok || !(res.headers.get("content-type") ?? "").includes("text/html")) return {};
 		const body = await readLimited(res, MAX_HTML);
 		if (!body) return {};
-		og = parseOg(new TextDecoder().decode(body), res.url || url.toString());
+		og = parseOg(new TextDecoder().decode(body), res.url || raw);
 	} catch {
 		return {};
 	}
 	const out: { title?: string; imageUrl?: string } = {};
 	if (og.title) out.title = og.title;
-	if (og.image && isPublicHttpUrl(og.image)) {
+	if (og.image) {
 		try {
 			out.imageUrl = await copyRemoteImage(og.image);
 		} catch {
