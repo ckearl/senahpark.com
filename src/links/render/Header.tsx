@@ -23,8 +23,8 @@ export function PhotoMask({ src, shape, ring, alt }: { src?: string; shape: Phot
 	const mask = maskFor(shape);
 	const style = mask ? { WebkitMaskImage: mask, maskImage: mask } : undefined;
 	return (
-		<div className="lk-photo" data-ring={ring || undefined} data-shape={shape}>
-			{ring && <div className="lk-photo-ring" style={style} />}
+		<div className="lk-photo" data-ring={ring || undefined} data-shape={shape} data-placeholder={!src || undefined}>
+			{ring && src && <div className="lk-photo-ring" style={style} />}
 			<div className="lk-photo-inner" style={style}>
 				{src ? (
 					// eslint-disable-next-line @next/next/no-img-element

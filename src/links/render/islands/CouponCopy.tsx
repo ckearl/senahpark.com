@@ -43,7 +43,7 @@ export function CouponCopy({ code, url, blockId }: { code: string; url?: string;
 				</button>
 				{url ? (
 					<button type="button" className="lk-btn lk-btn--ghost" aria-label={`shop with code ${code}`} onClick={shop}>
-						shop ↗
+						shop
 					</button>
 				) : null}
 			</span>
