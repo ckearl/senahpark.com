@@ -222,6 +222,11 @@ export const PageDocSchema = z.object({
 	header: HeaderSchema,
 	blocks: z.array(BlockSchema).max(100),
 	stickers: z.array(StickerSchema).max(200),
+	/** her uploaded / Pinterest-imported stickers, kept for reuse in the tray */
+	library: z
+		.array(z.object({ id: Id, url: ImageUrl, label: z.string().max(60).optional() }))
+		.max(200)
+		.default([]),
 	meta: z.object({ title: z.string().max(80), description: z.string().max(200) }),
 });
 
@@ -235,6 +240,7 @@ export type StickerSource = z.infer<typeof StickerSourceSchema>;
 export type Anchor = z.infer<typeof AnchorSchema>;
 export type Sticker = z.infer<typeof StickerSchema>;
 export type PageDoc = z.infer<typeof PageDocSchema>;
+export type LibraryItem = PageDoc["library"][number];
 
 /** Drops stickers anchored to missing blocks; keeps only the first socials block. */
 export function normalizeDoc(doc: PageDoc): PageDoc {

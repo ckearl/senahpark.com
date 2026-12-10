@@ -23,6 +23,16 @@ const header = (key: string, x: number, y: number, size: number, rotate = 0, ext
 	anchor: { kind: "header" },
 });
 
+const shape = (
+	kind: "circle" | "blob" | "arch" | "scallop" | "star" | "heart" | "rounded",
+	color: string,
+	x: number,
+	y: number,
+	size: number,
+	rotate = 0,
+	extra: Partial<Starter> = {},
+): Starter => ({ ...page("", x, y, size, rotate, extra), source: { kind: "shape", shape: kind, color } });
+
 const base = {
 	grain: true,
 	paper: { enabled: true, radius: 32, shadow: 1 as const, scallopTop: false },
@@ -58,7 +68,7 @@ export const PRESETS: Record<PresetKey, { label: string; blurb: string; theme: T
 	},
 	coquette: {
 		label: "coquette",
-		blurb: "blush gingham, bows & pearls",
+		blurb: "blush gingham & hearts",
 		theme: {
 			...base,
 			preset: "coquette",
@@ -76,14 +86,14 @@ export const PRESETS: Record<PresetKey, { label: string; blurb: string; theme: T
 			card: { style: "tag", thumbnail: "left" },
 		},
 		starterStickers: [
-			header("bow", 50, -6, 64, 0, { idle: "sway" }),
-			page("pearls", 8, 40, 70, -20),
-			page("cherries", 92, 78, 48, 12, { idle: "float" }),
+			header("hers-flower-1", 86, 26, 44, 12, { idle: "sway" }),
+			shape("heart", "#F7C6D0", 8, 46, 54, -14, { layer: "back" }),
+			shape("heart", "#F2C4CE", 94, 82, 36, 10, { layer: "back" }),
 		],
 	},
 	matcha: {
 		label: "matcha latte",
-		blurb: "sage, oat & little leaves",
+		blurb: "sage & oat milk",
 		theme: {
 			...base,
 			preset: "matcha",
@@ -100,11 +110,14 @@ export const PRESETS: Record<PresetKey, { label: string; blurb: string; theme: T
 			fonts: { heading: "fraunces", body: "karla", scale: "M" },
 			card: { style: "pill", thumbnail: "left" },
 		},
-		starterStickers: [header("sprig", 14, 40, 60, -24, { idle: "sway" }), page("sprig", 90, 70, 52, 150)],
+		starterStickers: [
+			shape("blob", "#C7D6B5", 10, 30, 90, 0, { layer: "back", opacity: 0.7 }),
+			shape("blob", "#E6EDDB", 92, 74, 110, 40, { layer: "back", opacity: 0.8 }),
+		],
 	},
 	butter: {
 		label: "butter",
-		blurb: "butter yellow & daisies",
+		blurb: "butter yellow & sunshine",
 		theme: {
 			...base,
 			preset: "butter",
@@ -122,14 +135,13 @@ export const PRESETS: Record<PresetKey, { label: string; blurb: string; theme: T
 			card: { style: "pop", thumbnail: "left" },
 		},
 		starterStickers: [
-			header("daisy", 86, 24, 58, 14, { idle: "spin" }),
-			page("daisy", 7, 55, 40, -10),
-			page("lemon", 92, 88, 44, 20, { idle: "float" }),
+			header("hers-flower-3", 86, 24, 52, 14, { idle: "float" }),
+			shape("scallop", "#FFE29A", 7, 55, 64, 0, { layer: "back" }),
 		],
 	},
 	blueberry: {
 		label: "blueberry milk",
-		blurb: "periwinkle, clouds & stars",
+		blurb: "periwinkle & little stars",
 		theme: {
 			...base,
 			preset: "blueberry",
@@ -147,10 +159,9 @@ export const PRESETS: Record<PresetKey, { label: string; blurb: string; theme: T
 			card: { style: "glass", thumbnail: "left" },
 		},
 		starterStickers: [
-			header("cloud", 14, 20, 70, 0, { idle: "float" }),
-			header("sparkle", 86, 60, 30, 0, { idle: "twinkle" }),
-			page("moon", 92, 45, 40, -12),
-			page("star4", 6, 80, 26, 0, { idle: "twinkle" }),
+			shape("star", "#C9D2F5", 88, 30, 34, 12, { idle: "twinkle" }),
+			shape("star", "#E6EAFB", 10, 62, 26, -8, { idle: "twinkle" }),
+			shape("circle", "#D5DDFA", 92, 86, 90, 0, { layer: "back", opacity: 0.7 }),
 		],
 	},
 	linen: {

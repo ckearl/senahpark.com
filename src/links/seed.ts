@@ -60,6 +60,7 @@ export function seedDoc(): PageDoc {
 			},
 		],
 		stickers: [],
+		library: [],
 		meta: { title: "Senah Park ♡ links", description: "favorite finds, discount codes, and little joys" },
 	};
 	// her flowers come along with the senah preset

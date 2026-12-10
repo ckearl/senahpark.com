@@ -1,6 +1,6 @@
-import type { ImageSticker } from "../types";
+import type { StickerDef } from "../types";
 
-const png = (key: string, label: string, src: string, aspect: number, tint = false): ImageSticker => ({
+const png = (key: string, label: string, src: string, aspect: number, tint = false): StickerDef => ({
 	key,
 	tray: "hers",
 	label,
@@ -11,7 +11,7 @@ const png = (key: string, label: string, src: string, aspect: number, tint = fal
 });
 
 /** Senah's own drawings (see scripts/links-assets.py). */
-export const hers: ImageSticker[] = [
+export const hers: StickerDef[] = [
 	png("hers-flower-1", "her pink flower", "/links/flower-1.png", 387 / 400),
 	png("hers-flower-2", "her flower ii", "/links/flower-2.png", 395 / 400),
 	png("hers-flower-3", "her flower iii", "/links/flower-3.png", 398 / 400),

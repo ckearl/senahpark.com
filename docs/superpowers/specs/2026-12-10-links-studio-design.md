@@ -316,3 +316,13 @@ Build on branch `links-studio` (worktree at `portfolio_2025/senahpark.com-links-
 
 - Senah's real email address for `LINKS_ALLOWED_EMAILS` and SES recipient verification (needed before infra setup).
 - Whether Toph wants to be on the allowed list too.
+
+## 8. Amendments
+
+**2026-12-10 — stickers are hers, not ours (Toph, after seeing the drawn set).** The ~45 drawn SVG stickers (§5.4 library) are removed. Stickers now come from:
+- **her uploads** (PNG/JPG/WebP; transparent PNGs work best), with an optional **"cut out white background"** step done in the browser before upload;
+- **Pinterest / any link import**: paste a pin link (or `pin.it` short link, or a direct image URL); the server reads the page's `og:image` and copies it into S3 (same path as link previews);
+- **her own drawings** from the portfolio (four flowers, signature, "hi!"), pre-loaded;
+- **shapes** (circle, blob, arch, scallop, star, heart, rounded) in any color — kept because "shapes" was in her original ask.
+
+Every upload/import is saved to `PageDoc.library` (`{ id, url, label? }[]`, max 200) so it stays in her tray for reuse, independent of whether it's currently placed. Mood presets now start with her flowers and shapes instead of drawn art. Word stickers (and their Caveat dependency) are gone; Caveat still loads for the handwritten/sticky text styles.
