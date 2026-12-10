@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { PageDoc } from "../schema";
 import { LinksPage } from "../render/Page";
 import type { Selection } from "../render/types";
@@ -11,6 +11,7 @@ import { StudioContext, type StudioCtx } from "./context";
 import { deepEqual } from "./deepEqual";
 import { HistoryDialog } from "./HistoryDialog";
 import { Inspector } from "./Inspector";
+import { StickerHandles } from "./stickers/StickerHandles";
 import { StickerTray } from "./stickers/StickerTray";
 import { initStudio, studioReducer, type Action } from "./store";
 import { StyleTab } from "./style/StyleTab";
@@ -55,6 +56,8 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 	const [taps, setTaps] = useState<Record<string, number>>({});
 	const [snap, setSnap] = useState<"peek" | "half" | "full">("peek");
 	const wide = useIsWide();
+	const pageRef = useRef<HTMLDivElement>(null);
+	const pageEl = useCallback(() => pageRef.current, []);
 
 	const autosave = useAutosave(doc, base.rev, api.putDraft, { paused: publishing, resetKey: base.key });
 	const conflict = autosave.status === "conflict" || publishConflict;
@@ -135,7 +138,10 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 		notify("restored into your draft ♡");
 	}
 
-	const ctx: StudioCtx = useMemo(() => ({ doc, act, selection, select, taps, notify, undo }), [doc, act, selection, select, taps, notify, undo]);
+	const ctx: StudioCtx = useMemo(
+		() => ({ doc, act, selection, select, taps, notify, undo, pageEl }),
+		[doc, act, selection, select, taps, notify, undo, pageEl],
+	);
 
 	const tabs = (
 		<>
@@ -159,7 +165,15 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 			doc={doc}
 			mode={preview ? "public" : "edit"}
 			preview={preview}
-			edit={preview ? undefined : { selected: selection, onSelect: select }}
+			edit={
+				preview
+					? undefined
+					: {
+							selected: selection,
+							onSelect: select,
+							renderStickerOverlay: (id) => (selection?.kind === "sticker" && selection.id === id ? <StickerHandles id={id} /> : null),
+						}
+			}
 		/>
 	);
 
@@ -198,7 +212,9 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 					<div className="st-body">
 						<aside className="st-rail">{tabs}</aside>
 						<section className="st-stage" onClick={(e) => e.target === e.currentTarget && select(null)}>
-							<div className="st-phone">{page}</div>
+							<div className="st-phone" ref={pageRef}>
+								{page}
+							</div>
 						</section>
 						<aside className="st-inspector">
 							<Inspector />
@@ -206,7 +222,9 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 					</div>
 				) : (
 					<div className="st-mobile">
-						<div className="st-mobile-page">{page}</div>
+						<div className="st-mobile-page" ref={pageRef}>
+							{page}
+						</div>
 						{!preview ? (
 							<BottomSheet snap={snap} onSnap={setSnap}>
 								{selection && selection.kind !== "page" ? (

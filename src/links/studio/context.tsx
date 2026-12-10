@@ -14,6 +14,8 @@ export type StudioCtx = {
 	taps: Record<string, number>;
 	notify(msg: string, action?: { label: string; ariaLabel?: string; run(): void }): void;
 	undo(): void;
+	/** the scrolling element that holds the live page (for sticker placement) */
+	pageEl(): HTMLElement | null;
 };
 
 export const StudioContext = createContext<StudioCtx | null>(null);
