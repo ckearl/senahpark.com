@@ -74,7 +74,8 @@ describe("page document schema", () => {
 	});
 
 	it("library defaults to empty for older docs and keeps uploaded stickers", () => {
-		const { library: _drop, ...old } = seedDoc();
+		const old: Partial<ReturnType<typeof seedDoc>> = seedDoc();
+		delete old.library;
 		const r = parseDoc(old);
 		expect(r.ok && r.doc.library).toEqual([]);
 		const withLib = { ...seedDoc(), library: [{ id: "a1", url: "https://senahpark-links-media.s3.us-west-2.amazonaws.com/media/x.png", label: "pin" }] };
