@@ -1059,3 +1059,229 @@
 	font-size: 10px;
 	color: #f283b6;
 }
+
+/* ── style tab ── */
+.st-style-section h4 {
+	margin: 4px 0 10px;
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+.st-style-section + .st-style-section {
+	padding-top: 14px;
+	border-top: 1px solid var(--st-line);
+}
+.st-label {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--st-muted);
+	margin-bottom: -6px;
+}
+.st-presets {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+}
+.st-preset-card {
+	position: relative;
+	border: 2px solid transparent;
+	border-radius: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.st-preset[data-active] .st-preset-card {
+	border-color: var(--st-pink);
+}
+.st-preset-hit {
+	position: absolute;
+	inset: 0;
+	border: 0;
+	background: none;
+	border-radius: 14px;
+	cursor: pointer;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	font: inherit;
+	color: var(--st-ink);
+	padding: 0 0 4px;
+}
+.st-preset-hit:focus-visible {
+	outline: 2px solid var(--st-pink);
+}
+.st-preset-card::after {
+	content: "";
+	height: 18px;
+}
+.st-preset-mini {
+	position: relative;
+	display: block;
+	width: 100%;
+	aspect-ratio: 3 / 4;
+	border-radius: 14px;
+	overflow: hidden;
+	pointer-events: none;
+	box-shadow: inset 0 0 0 1px var(--st-line);
+}
+.st-preset-scale {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 390px;
+	transform: scale(0.24);
+	transform-origin: 0 0;
+}
+.st-preset-scale .lk-root {
+	min-height: 560px;
+}
+.st-preset-name {
+	font-size: 12px;
+	text-align: center;
+	padding-bottom: 4px;
+}
+.st-preset-ask {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-top: 6px;
+}
+.st-preset-ask .st-btn {
+	font-size: 12px;
+	padding: 6px 10px;
+	white-space: normal;
+}
+.st-color-role {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	gap: 6px;
+}
+.st-color-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: var(--st-ink);
+	cursor: pointer;
+	padding: 4px 0;
+	text-align: left;
+}
+.st-chip {
+	width: 26px;
+	height: 26px;
+	border-radius: 50%;
+	box-shadow: 0 0 0 1.5px var(--st-line), inset 0 0 0 2px #fff;
+}
+.st-color-custom {
+	width: 30px;
+	height: 30px;
+	border: 0;
+	padding: 0;
+	background: none;
+	cursor: pointer;
+}
+.st-swatches--wide {
+	grid-column: 1 / -1;
+	padding: 8px;
+	border-radius: 12px;
+	background: var(--st-bg);
+}
+.st-legibility {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: #fff4d6;
+	font-size: 13px;
+}
+.st-patterns {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 6px;
+}
+.st-patterns button {
+	height: 54px;
+	border: 2px solid var(--st-line);
+	border-radius: 12px;
+	cursor: pointer;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	padding: 4px;
+}
+.st-patterns button[aria-pressed="true"] {
+	border-color: var(--st-pink);
+}
+.st-patterns span {
+	font-size: 11px;
+	background: rgb(255 255 255 / 0.85);
+	border-radius: 999px;
+	padding: 1px 8px;
+}
+.st-row input[type="color"] {
+	width: 36px;
+	height: 36px;
+	border: 0;
+	padding: 0;
+	background: none;
+	cursor: pointer;
+}
+.st-fonts {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+	max-height: 220px;
+	overflow-y: auto;
+	padding: 2px;
+}
+.st-fonts button {
+	border: 1.5px solid var(--st-line);
+	border-radius: 12px;
+	background: #fff;
+	padding: 8px 10px;
+	font-size: 16px;
+	color: var(--st-ink);
+	cursor: pointer;
+	text-align: left;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.st-fonts button[aria-pressed="true"] {
+	border-color: var(--st-pink);
+	background: var(--st-pink-soft);
+}
+.st-cardstyles {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 8px;
+}
+.st-cardstyles > button {
+	border: 2px solid transparent;
+	border-radius: 14px;
+	background: var(--st-bg);
+	padding: 10px;
+	cursor: pointer;
+}
+.st-cardstyles > button[aria-pressed="true"] {
+	border-color: var(--st-pink);
+}
+.st-cardstyle-demo {
+	display: block;
+	min-height: 0 !important;
+	container-type: normal;
+	background: none !important;
+}
+.st-cardstyle-demo .lk-card {
+	display: block;
+	padding: 10px;
+	text-align: center;
+	font-size: 13px;
+	position: relative;
+}
