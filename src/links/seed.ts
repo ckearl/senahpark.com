@@ -1,32 +1,11 @@
 import type { PageDoc } from "./schema";
+import { applyPreset, PRESETS } from "./theme/presets";
 
 /** First version of her page, built from the links on the old hard-coded /links page. */
 export function seedDoc(): PageDoc {
-	return {
+	const base: PageDoc = {
 		version: 1,
-		theme: {
-			preset: "senah",
-			colors: {
-				backdrop: "#FBE3E8",
-				paper: "#FFFAF7",
-				text: "#4A3B40",
-				accent: "#F283B6",
-				cardFill: "#FCE4EC",
-				cardText: "#4A3B40",
-				cardBorder: "#F6BAC6",
-			},
-			backdrop: {
-				kind: "gradient",
-				stops: ["hsl(348 77% 92%)", "hsl(35 40% 92%)", "hsl(45 100% 88%)"],
-				angle: 225,
-			},
-			grain: true,
-			paper: { enabled: true, radius: 32, shadow: 1, scallopTop: false },
-			fonts: { heading: "shrikhand", body: "inter", scale: "M" },
-			card: { style: "soft", thumbnail: "left" },
-			socialsStyle: "outline",
-			motion: { entrance: true },
-		},
+		theme: PRESETS.senah.theme,
 		header: {
 			photoShape: "flower",
 			photoRing: false,
@@ -83,4 +62,6 @@ export function seedDoc(): PageDoc {
 		stickers: [],
 		meta: { title: "Senah Park ♡ links", description: "favorite finds, discount codes, and little joys" },
 	};
+	// her flowers come along with the senah preset
+	return applyPreset(base, "senah", { keepStickers: false });
 }
