@@ -1,47 +1,58 @@
 import "server-only";
+import { lookup as dnsLookupCb, type LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import ipaddr from "ipaddr.js";
+import { Agent, fetch as undiciFetch } from "undici";
 
 const MAX_HOPS = 3;
 
-function v4ToInt(ip: string): number {
-	return ip.split(".").reduce((n, o) => (n << 8) + Number(o), 0) >>> 0;
-}
-const inV4 = (ip: string, base: string, bits: number) => {
-	const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
-	return (v4ToInt(ip) & mask) === (v4ToInt(base) & mask);
-};
-
-/** Loopback, private, link-local, CGNAT, unspecified, ULA, and IPv4-mapped versions of those. */
+/**
+ * True for anything that isn't an ordinary public unicast address — loopback, private, link-local,
+ * CGNAT, unique-local, multicast, reserved, and IPv6 forms that embed IPv4 (mapped, compat, NAT64, 6to4,
+ * Teredo), whose embedded IPv4 is checked too. Unparseable input counts as private.
+ */
 export function isPrivateAddress(ip: string): boolean {
-	const lower = ip.toLowerCase().replace(/^\[|\]$/g, "");
-	const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-	if (mapped) return isPrivateAddress(mapped[1]);
-	if (isIP(lower) === 4) {
-		return [
-			["0.0.0.0", 8],
-			["10.0.0.0", 8],
-			["100.64.0.0", 10],
-			["127.0.0.0", 8],
-			["169.254.0.0", 16],
-			["172.16.0.0", 12],
-			["192.0.0.0", 24],
-			["192.168.0.0", 16],
-			["198.18.0.0", 15],
-			["224.0.0.0", 4],
-			["240.0.0.0", 4],
-		].some(([base, bits]) => inV4(lower, base as string, bits as number));
+	let addr: ipaddr.IPv4 | ipaddr.IPv6;
+	try {
+		addr = ipaddr.parse(ip.replace(/^\[|\]$/g, ""));
+	} catch {
+		return true;
 	}
-	if (isIP(lower) === 6) {
-		if (lower === "::" || lower === "::1") return true;
-		const first = parseInt(lower.split(":")[0] || "0", 16);
-		if ((first & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
-		if ((first & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
-		if ((first & 0xff00) === 0xff00) return true; // multicast
-		return false;
+	if (addr.kind() === "ipv6") {
+		const v6 = addr as ipaddr.IPv6;
+		const b = v6.toByteArray();
+		const range = v6.range();
+		if (range === "ipv4Mapped") return isPrivateAddress(v6.toIPv4Address().toString());
+		if (range === "rfc6052" || range === "rfc6145") return true; // NAT64 / translated
+		if (range === "6to4") return true; // 2002::/16 tunnels to an embedded IPv4; never needed for link previews
+		if (range === "teredo") return true;
+		// ::a.b.c.d (deprecated IPv4-compatible): first 12 bytes zero
+		if (b.slice(0, 12).every((x) => x === 0)) return true;
+		return range !== "unicast";
 	}
-	return true; // not an IP at all: treat as unsafe
+	return (addr as ipaddr.IPv4).range() !== "unicast";
 }
+
+/** dns.lookup replacement for the HTTP agent: fails the connection if any resolved address is private. */
+export function safeLookup(
+	hostname: string,
+	options: object,
+	callback: (err: NodeJS.ErrnoException | null, address: LookupAddress[] | string, family?: number) => void,
+): void {
+	dnsLookupCb(hostname, { ...options, all: true, verbatim: true }, (err, addrs) => {
+		if (err) return callback(err, []);
+		const list = addrs as LookupAddress[];
+		if (!list.length || list.some((a) => isPrivateAddress(a.address))) {
+			return callback(Object.assign(new Error(`blocked: ${hostname}`), { code: "EBLOCKED" }), []);
+		}
+		if ((options as { all?: boolean }).all) return callback(null, list);
+		callback(null, list[0].address, list[0].family);
+	});
+}
+
+let agent: Agent | null = null;
+const guardedAgent = () => (agent ??= new Agent({ connect: { lookup: safeLookup as never } }));
 
 async function assertPublic(url: URL): Promise<void> {
 	if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error(`blocked: ${url.protocol}`);
@@ -51,11 +62,11 @@ async function assertPublic(url: URL): Promise<void> {
 }
 
 /**
- * fetch() for URLs pasted by a user: every hop's host must resolve only to public addresses,
- * redirects are followed manually (max 3). Residual risk: DNS rebinding between check and connect;
- * accepted because the only callers are signed-in studio routes.
+ * fetch() for URLs pasted by a user. Each hop is pre-checked (fast failure, covers IP-literal hosts),
+ * and the connection itself resolves through safeLookup, so the address checked is the address used.
+ * Redirects are followed manually, max 3.
  */
-export async function safeFetch(raw: string, init: RequestInit = {}): Promise<Response> {
+export async function safeFetch(raw: string, init: { signal?: AbortSignal; headers?: Record<string, string> } = {}): Promise<Response> {
 	let url: URL;
 	try {
 		url = new URL(raw);
@@ -64,7 +75,7 @@ export async function safeFetch(raw: string, init: RequestInit = {}): Promise<Re
 	}
 	for (let hop = 0; hop <= MAX_HOPS; hop++) {
 		await assertPublic(url);
-		const res = await fetch(url, { ...init, redirect: "manual" });
+		const res = (await undiciFetch(url, { ...init, redirect: "manual", dispatcher: guardedAgent() })) as unknown as Response;
 		const location = res.headers.get("location");
 		if (res.status >= 300 && res.status < 400 && location) {
 			url = new URL(location, url);

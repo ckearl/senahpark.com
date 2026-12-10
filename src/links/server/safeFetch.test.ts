@@ -1,11 +1,12 @@
 // @vitest-environment node
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const dnsTable: Record<string, string[]> = {
 	"shop.example": ["93.184.216.34"],
 	"cdn.example": ["2606:4700::6810:84e5"],
 	"sneaky.example": ["10.0.0.5"],
 	"mapped.example": ["::ffff:127.0.0.1"],
+	"rebind.example": ["93.184.216.34", "127.0.0.1"],
 };
 vi.mock("node:dns/promises", () => ({
 	lookup: vi.fn(async (host: string) => {
@@ -14,10 +15,24 @@ vi.mock("node:dns/promises", () => ({
 		return addrs.map((address) => ({ address, family: address.includes(":") ? 6 : 4 }));
 	}),
 }));
+vi.mock("node:dns", () => ({
+	lookup: (host: string, _opts: unknown, cb: (e: Error | null, a?: { address: string; family: number }[]) => void) => {
+		const addrs = dnsTable[host];
+		if (!addrs) return cb(Object.assign(new Error("ENOTFOUND"), { code: "ENOTFOUND" }));
+		cb(null, addrs.map((address) => ({ address, family: address.includes(":") ? 6 : 4 })));
+	},
+}));
+const fetchMock = vi.fn();
+vi.mock("undici", () => ({
+	Agent: class {
+		constructor(public opts: unknown) {}
+	},
+	fetch: (...args: unknown[]) => fetchMock(...args),
+}));
 
-const { isPrivateAddress, safeFetch } = await import("./safeFetch");
+const { isPrivateAddress, safeFetch, safeLookup } = await import("./safeFetch");
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => fetchMock.mockReset());
 
 describe("isPrivateAddress", () => {
 	it.each([
@@ -35,48 +50,66 @@ describe("isPrivateAddress", () => {
 		"fd12:3456::1",
 		"fe80::1",
 		"::ffff:10.0.0.1",
+		"::ffff:7f00:1",
+		"::7f00:1",
+		"64:ff9b::a00:1",
+		"2002:7f00:1::",
+		"not-an-ip",
 	])("%s is private", (ip) => expect(isPrivateAddress(ip)).toBe(true));
 	it.each(["93.184.216.34", "8.8.8.8", "172.32.0.1", "2606:4700::6810:84e5"])("%s is public", (ip) =>
 		expect(isPrivateAddress(ip)).toBe(false),
 	);
 });
 
+describe("safeLookup (connection-time check)", () => {
+	const run = (host: string) =>
+		new Promise<{ err: Error | null; addrs?: unknown }>((resolve) =>
+			safeLookup(host, { all: true }, (err, addrs) => resolve({ err, addrs })),
+		);
+	it("passes public addresses through", async () => {
+		const r = await run("shop.example");
+		expect(r.err).toBeNull();
+		expect(r.addrs).toEqual([{ address: "93.184.216.34", family: 4 }]);
+	});
+	it("fails when any resolved address is private (rebinding)", async () => {
+		const r = await run("rebind.example");
+		expect(r.err?.message).toMatch(/blocked/);
+	});
+});
+
 describe("safeFetch", () => {
-	it("fetches public hosts", async () => {
-		vi.stubGlobal("fetch", vi.fn(async () => new Response("ok", { status: 200 })));
+	it("fetches public hosts through the guarded agent", async () => {
+		fetchMock.mockResolvedValue(new Response("ok", { status: 200 }));
 		const res = await safeFetch("https://shop.example/a");
 		expect(res.status).toBe(200);
+		expect(fetchMock.mock.calls[0][1]).toMatchObject({ redirect: "manual" });
+		expect(fetchMock.mock.calls[0][1].dispatcher).toBeDefined();
 	});
 
 	it("refuses hosts that resolve privately", async () => {
-		const f = vi.fn();
-		vi.stubGlobal("fetch", f);
 		await expect(safeFetch("https://sneaky.example/")).rejects.toThrow(/blocked/);
 		await expect(safeFetch("https://mapped.example/")).rejects.toThrow(/blocked/);
 		await expect(safeFetch("http://169.254.169.254/latest/meta-data")).rejects.toThrow(/blocked/);
-		expect(f).not.toHaveBeenCalled();
+		await expect(safeFetch("http://[::ffff:7f00:1]/")).rejects.toThrow(/blocked/);
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
 	it("re-checks every redirect hop", async () => {
-		const f = vi.fn(async (url: string | URL, _init?: RequestInit) =>
+		fetchMock.mockImplementation(async (url: string | URL) =>
 			String(url).startsWith("https://shop.example")
 				? new Response(null, { status: 302, headers: { location: "https://sneaky.example/admin" } })
 				: new Response("secret"),
 		);
-		vi.stubGlobal("fetch", f);
 		await expect(safeFetch("https://shop.example/r")).rejects.toThrow(/blocked/);
-		expect(f).toHaveBeenCalledTimes(1);
-		expect(f.mock.calls[0][1]).toMatchObject({ redirect: "manual" });
+		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 
 	it("follows public redirects up to 3 hops", async () => {
 		let n = 0;
-		vi.stubGlobal(
-			"fetch",
-			vi.fn(async () => (++n < 3 ? new Response(null, { status: 301, headers: { location: `https://cdn.example/${n}` } }) : new Response("done"))),
+		fetchMock.mockImplementation(async () =>
+			++n < 3 ? new Response(null, { status: 301, headers: { location: `https://cdn.example/${n}` } }) : new Response("done"),
 		);
-		const res = await safeFetch("https://shop.example/");
-		expect(await res.text()).toBe("done");
+		expect(await (await safeFetch("https://shop.example/")).text()).toBe("done");
 		n = -10;
 		await expect(safeFetch("https://shop.example/")).rejects.toThrow(/redirects/);
 	});
