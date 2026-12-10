@@ -75,4 +75,28 @@ describe("useAutosave", () => {
 		expect(save.mock.calls[1][1]).toBe(2);
 		expect(save.mock.calls[1][0].meta.title).toBe("c");
 	});
+
+	it("does not save while paused, then catches up", async () => {
+		const save = vi.fn<SaveFn>(async (_d, rev) => ({ ok: true as const, rev: rev + 1 }));
+		const { rerender } = renderHook(({ doc, paused }) => useAutosave(doc, 1, save, { paused }), {
+			initialProps: { doc: docWithTitle("a"), paused: true },
+		});
+		rerender({ doc: docWithTitle("b"), paused: true });
+		await act(async () => vi.advanceTimersByTimeAsync(3000));
+		expect(save).not.toHaveBeenCalled();
+		rerender({ doc: docWithTitle("b"), paused: false });
+		await act(async () => vi.advanceTimersByTimeAsync(1100));
+		expect(save).toHaveBeenCalledTimes(1);
+	});
+
+	it("a new resetKey adopts the current doc and rev without saving", async () => {
+		const save = vi.fn<SaveFn>(async (_d, rev) => ({ ok: true as const, rev: rev + 1 }));
+		const { result, rerender } = renderHook(({ doc, rev, k }) => useAutosave(doc, rev, save, { resetKey: k }), {
+			initialProps: { doc: docWithTitle("a"), rev: 1, k: 0 },
+		});
+		rerender({ doc: docWithTitle("published"), rev: 7, k: 1 });
+		await act(async () => vi.advanceTimersByTimeAsync(3000));
+		expect(save).not.toHaveBeenCalled();
+		expect(result.current.rev).toBe(7);
+	});
 });

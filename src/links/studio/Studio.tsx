@@ -1,0 +1,290 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useReducer, useState } from "react";
+import type { PageDoc } from "../schema";
+import { LinksPage } from "../render/Page";
+import type { Selection } from "../render/types";
+import { api } from "./api";
+import { BlockList } from "./blocks/BlockList";
+import { BottomSheet } from "./BottomSheet";
+import { StudioContext, type StudioCtx } from "./context";
+import { deepEqual } from "./deepEqual";
+import { HistoryDialog } from "./HistoryDialog";
+import { Inspector } from "./Inspector";
+import { StickerTray } from "./stickers/StickerTray";
+import { initStudio, studioReducer, type Action } from "./store";
+import { StyleTab } from "./style/StyleTab";
+import { TopBar } from "./TopBar";
+import { useAutosave } from "./useAutosave";
+import "./studio.css";
+
+type Tab = "links" | "stickers" | "style";
+const TABS: { key: Tab; label: string }[] = [
+	{ key: "links", label: "links" },
+	{ key: "stickers", label: "stickers" },
+	{ key: "style", label: "style" },
+];
+
+function useIsWide() {
+	const [wide, setWide] = useState(true);
+	useEffect(() => {
+		if (typeof window.matchMedia !== "function") return;
+		const mq = window.matchMedia("(min-width: 900px)");
+		const on = () => setWide(mq.matches);
+		on();
+		mq.addEventListener("change", on);
+		return () => mq.removeEventListener("change", on);
+	}, []);
+	return wide;
+}
+
+export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live: PageDoc | null } }) {
+	const [state, dispatch] = useReducer(studioReducer, initial.doc, initStudio);
+	const doc = state.present;
+	const [live, setLive] = useState<PageDoc | null>(initial.live);
+	const [base, setBase] = useState({ rev: initial.rev, key: 0 });
+	const [selection, setSelection] = useState<Selection | null>(null);
+	const [tab, setTab] = useState<Tab>("links");
+	const [preview, setPreview] = useState(false);
+	const [publishing, setPublishing] = useState(false);
+	const [publishConflict, setPublishConflict] = useState(false);
+	const [confirmDiscard, setConfirmDiscard] = useState(false);
+	const [historyOpen, setHistoryOpen] = useState(false);
+	const [published, setPublished] = useState(false);
+	const [toast, setToast] = useState<{ msg: string; n: number } | null>(null);
+	const [taps, setTaps] = useState<Record<string, number>>({});
+	const [snap, setSnap] = useState<"peek" | "half" | "full">("peek");
+	const wide = useIsWide();
+
+	const autosave = useAutosave(doc, base.rev, api.putDraft, { paused: publishing, resetKey: base.key });
+	const conflict = autosave.status === "conflict" || publishConflict;
+	const dirty = !live || !deepEqual(doc, live);
+
+	useEffect(() => {
+		api.getInsights().then((r) => setTaps(r.counts), () => undefined);
+	}, []);
+
+	const act = useCallback((a: Action) => dispatch({ ...a, at: performance.now() } as Action), []);
+	const notify = useCallback((msg: string) => setToast((t) => ({ msg, n: (t?.n ?? 0) + 1 })), []);
+	const select = useCallback(
+		(sel: Selection | null) => {
+			setSelection(sel);
+			if (sel && !wide) setSnap((s) => (s === "peek" ? "half" : s));
+		},
+		[wide],
+	);
+
+	useEffect(() => {
+		if (!toast) return;
+		const t = setTimeout(() => setToast(null), 2400);
+		return () => clearTimeout(t);
+	}, [toast]);
+
+	// ⌘Z / ⇧⌘Z outside text fields
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
+			const t = e.target as HTMLElement;
+			if (t.closest("input, textarea, [contenteditable]")) return;
+			e.preventDefault();
+			dispatch({ type: e.shiftKey ? "redo" : "undo" });
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
+
+	async function reload() {
+		const fresh = await api.getDraft();
+		dispatch({ type: "replace", doc: fresh.doc, resetHistory: true });
+		setLive(fresh.live);
+		setBase((b) => ({ rev: fresh.rev, key: b.key + 1 }));
+		setPublishConflict(false);
+		setSelection(null);
+	}
+
+	async function publish() {
+		setPublishing(true);
+		try {
+			const res = await api.publish(doc, autosave.rev);
+			if (!res.ok) {
+				setPublishConflict(true);
+				return;
+			}
+			setLive(doc);
+			setBase((b) => ({ rev: res.rev, key: b.key + 1 }));
+			setPublished(true);
+		} catch {
+			notify("couldn't publish — check your connection");
+		} finally {
+			setPublishing(false);
+		}
+	}
+
+	async function restore(at: string) {
+		const res = await api.restore(at, autosave.rev);
+		if (!res.ok) {
+			setPublishConflict(true);
+			return;
+		}
+		dispatch({ type: "replace", doc: res.doc });
+		setBase((b) => ({ rev: res.rev, key: b.key + 1 }));
+		notify("restored into your draft ♡");
+	}
+
+	const ctx: StudioCtx = useMemo(() => ({ doc, act, selection, select, taps, notify }), [doc, act, selection, select, taps, notify]);
+
+	const tabs = (
+		<>
+			<nav className="st-tabs" role="tablist">
+				{TABS.map((t) => (
+					<button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}>
+						{t.label}
+					</button>
+				))}
+			</nav>
+			<div className="st-tab-body">
+				{tab === "links" ? <BlockList /> : null}
+				{tab === "stickers" ? <StickerTray /> : null}
+				{tab === "style" ? <StyleTab /> : null}
+			</div>
+		</>
+	);
+
+	const page = (
+		<LinksPage
+			doc={doc}
+			mode={preview ? "public" : "edit"}
+			preview={preview}
+			edit={preview ? undefined : { selected: selection, onSelect: select }}
+		/>
+	);
+
+	return (
+		<StudioContext.Provider value={ctx}>
+			<div className="st-root" data-wide={wide || undefined} data-preview={preview || undefined}>
+				<TopBar
+					status={autosave.status}
+					canUndo={state.past.length > 0}
+					canRedo={state.future.length > 0}
+					onUndo={() => dispatch({ type: "undo" })}
+					onRedo={() => dispatch({ type: "redo" })}
+					preview={preview}
+					onPreview={() => setPreview((p) => !p)}
+					dirty={dirty}
+					publishing={publishing}
+					onPublish={publish}
+					onDiscard={() => setConfirmDiscard(true)}
+					onHistory={() => setHistoryOpen(true)}
+					onSignOut={async () => {
+						await api.signOut();
+						window.location.reload();
+					}}
+				/>
+
+				{conflict ? (
+					<div className="st-banner" role="alert">
+						<span>this was changed on another device — reload?</span>
+						<button type="button" className="st-btn st-btn--primary" onClick={reload}>
+							reload
+						</button>
+					</div>
+				) : null}
+
+				{wide ? (
+					<div className="st-body">
+						<aside className="st-rail">{tabs}</aside>
+						<section className="st-stage" onClick={(e) => e.target === e.currentTarget && select(null)}>
+							<div className="st-phone">{page}</div>
+						</section>
+						<aside className="st-inspector">
+							<Inspector />
+						</aside>
+					</div>
+				) : (
+					<div className="st-mobile">
+						<div className="st-mobile-page">{page}</div>
+						{!preview ? (
+							<BottomSheet snap={snap} onSnap={setSnap}>
+								{selection && selection.kind !== "page" ? (
+									<div className="st-sheet-inspector">
+										<button type="button" className="st-link" onClick={() => setSelection(null)}>
+											← back
+										</button>
+										<Inspector />
+									</div>
+								) : (
+									tabs
+								)}
+							</BottomSheet>
+						) : null}
+					</div>
+				)}
+
+				{confirmDiscard ? (
+					<div className="st-dialog-backdrop" onClick={() => setConfirmDiscard(false)}>
+						<div className="st-dialog" role="dialog" aria-label="discard changes" onClick={(e) => e.stopPropagation()}>
+							<h2>{"go back to what's live?"}</h2>
+							<p className="st-muted">your unpublished changes will be cleared (you can still undo).</p>
+							<div className="st-row">
+								<button type="button" className="st-btn st-btn--soft" onClick={() => setConfirmDiscard(false)}>
+									keep editing
+								</button>
+								<button
+									type="button"
+									className="st-btn st-btn--primary"
+									onClick={() => {
+										if (live) dispatch({ type: "replace", doc: live });
+										setConfirmDiscard(false);
+										setSelection(null);
+									}}
+								>
+									yes, discard
+								</button>
+							</div>
+						</div>
+					</div>
+				) : null}
+
+				{historyOpen ? <HistoryDialog onRestore={restore} onClose={() => setHistoryOpen(false)} /> : null}
+
+				{published ? (
+					<div className="st-dialog-backdrop" onClick={() => setPublished(false)}>
+						<div className="st-dialog st-published" role="dialog" aria-label="published" onClick={(e) => e.stopPropagation()}>
+							<div className="st-bloom" aria-hidden="true">
+								{/* eslint-disable-next-line @next/next/no-img-element */}
+								<img src="/links/flower-1.png" alt="" />
+							</div>
+							<h2>your page is live ♡</h2>
+							<p>
+								<a href="/links" target="_blank" rel="noopener noreferrer">
+									senahpark.com/links ↗
+								</a>
+							</p>
+							<div className="st-row">
+								<button
+									type="button"
+									className="st-btn st-btn--soft"
+									onClick={async () => {
+										await navigator.clipboard?.writeText("https://senahpark.com/links").catch(() => undefined);
+										notify("link copied ♡");
+									}}
+								>
+									copy link
+								</button>
+								<button type="button" className="st-btn st-btn--primary" onClick={() => setPublished(false)}>
+									yay
+								</button>
+							</div>
+						</div>
+					</div>
+				) : null}
+
+				{toast ? (
+					<div className="st-toast" role="status" key={toast.n}>
+						{toast.msg}
+					</div>
+				) : null}
+			</div>
+		</StudioContext.Provider>
+	);
+}

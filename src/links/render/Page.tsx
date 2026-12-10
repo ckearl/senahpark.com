@@ -18,7 +18,7 @@ export function fontsFor(doc: PageDoc, mode: Mode): FontId[] {
 }
 
 /** The whole page — server-rendered for visitors, and live inside the studio in edit mode. */
-export function LinksPage({ doc, mode, edit }: { doc: PageDoc; mode: Mode; edit?: EditHooks }) {
+export function LinksPage({ doc, mode, edit, preview = false }: { doc: PageDoc; mode: Mode; edit?: EditHooks; preview?: boolean }) {
 	const { theme } = doc;
 	const hiddenIds = new Set(doc.blocks.filter((b) => b.hidden).map((b) => b.id));
 	const blocks = mode === "public" ? doc.blocks.filter((b) => !b.hidden) : doc.blocks;
@@ -65,7 +65,7 @@ export function LinksPage({ doc, mode, edit }: { doc: PageDoc; mode: Mode; edit?
 				</div>
 				<footer className="lk-footer">made with ♡</footer>
 			</main>
-			{mode === "public" ? <TapBeacon /> : null}
+			{mode === "public" && !preview ? <TapBeacon /> : null}
 		</div>
 	);
 }

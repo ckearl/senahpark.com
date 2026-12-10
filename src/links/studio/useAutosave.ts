@@ -15,7 +15,13 @@ const BACKOFF = [2000, 4000, 8000];
  * stops on conflict until the caller reloads (pass a new `initialRev`); retries network errors with backoff;
  * flushes when the tab is hidden.
  */
-export function useAutosave(doc: PageDoc, initialRev: number, save: SaveFn): { status: SaveStatus; rev: number } {
+export function useAutosave(
+	doc: PageDoc,
+	initialRev: number,
+	save: SaveFn,
+	opts: { paused?: boolean; resetKey?: number } = {},
+): { status: SaveStatus; rev: number } {
+	const { paused = false, resetKey = 0 } = opts;
 	const [status, setStatus] = useState<SaveStatus>("idle");
 	const [rev, setRev] = useState(initialRev);
 
@@ -28,8 +34,10 @@ export function useAutosave(doc: PageDoc, initialRev: number, save: SaveFn): { s
 		attempt: 0,
 		timer: null as ReturnType<typeof setTimeout> | null,
 		save,
+		paused,
 	});
 	r.current.save = save;
+	r.current.paused = paused;
 
 	// caller reloaded after a conflict (new rev): start fresh from this doc
 	useEffect(() => {
@@ -39,10 +47,12 @@ export function useAutosave(doc: PageDoc, initialRev: number, save: SaveFn): { s
 		s.pending = null;
 		s.conflict = false;
 		s.attempt = 0;
+		if (s.timer) clearTimeout(s.timer);
+		s.timer = null;
 		setRev(initialRev);
 		setStatus("idle");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [initialRev]);
+	}, [initialRev, resetKey]);
 
 	const flushRef = useRef<() => Promise<void>>(async () => {});
 	flushRef.current = async () => {
@@ -51,7 +61,7 @@ export function useAutosave(doc: PageDoc, initialRev: number, save: SaveFn): { s
 			clearTimeout(s.timer);
 			s.timer = null;
 		}
-		if (s.inFlight || s.conflict || !s.pending) return;
+		if (s.inFlight || s.conflict || s.paused || !s.pending) return;
 		const doc = s.pending;
 		s.pending = null;
 		s.inFlight = true;
@@ -88,9 +98,16 @@ export function useAutosave(doc: PageDoc, initialRev: number, save: SaveFn): { s
 		const s = r.current;
 		if (doc === s.saved || s.conflict) return;
 		s.pending = doc;
-		if (!s.inFlight) schedule(AUTOSAVE_DEBOUNCE_MS);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		if (!s.inFlight && !s.paused) schedule(AUTOSAVE_DEBOUNCE_MS);
+		 
 	}, [doc]);
+
+	// resume after a pause
+	useEffect(() => {
+		const s = r.current;
+		if (!paused && s.pending && !s.inFlight) schedule(AUTOSAVE_DEBOUNCE_MS);
+		 
+	}, [paused]);
 
 	useEffect(() => {
 		const onHide = () => document.visibilityState === "hidden" && void flushRef.current();

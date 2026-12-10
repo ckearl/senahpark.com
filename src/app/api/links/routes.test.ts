@@ -142,3 +142,26 @@ describe("sign-in request route", () => {
 		vi.unstubAllEnvs();
 	});
 });
+
+describe("publish route", () => {
+	it("saves the doc it was given, then publishes exactly that doc", async () => {
+		const publishRoute = await import("./publish/route");
+		vi.mocked(db.saveDraft).mockResolvedValue({ ok: true, rev: 5 });
+		vi.mocked(db.publishDraft).mockResolvedValue({ publishedAt: "2026-12-10T00:00:00.000Z" });
+		const doc = seedDoc();
+		const res = await publishRoute.POST(req("POST", { doc, rev: 4 }));
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ rev: 5, publishedAt: "2026-12-10T00:00:00.000Z" });
+		expect(vi.mocked(db.saveDraft).mock.calls.at(-1)![1]).toBe(4);
+		expect(vi.mocked(db.publishDraft).mock.calls.at(-1)![0]).toEqual(doc);
+	});
+
+	it("409 and no publish when the draft moved on", async () => {
+		const publishRoute = await import("./publish/route");
+		vi.mocked(db.saveDraft).mockResolvedValue({ ok: false, conflict: true, rev: 8 });
+		vi.mocked(db.publishDraft).mockClear();
+		const res = await publishRoute.POST(req("POST", { doc: seedDoc(), rev: 4 }));
+		expect(res.status).toBe(409);
+		expect(db.publishDraft).not.toHaveBeenCalled();
+	});
+});
