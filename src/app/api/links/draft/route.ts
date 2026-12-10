@@ -6,7 +6,7 @@ import { seedDoc } from "@/links/seed";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_req: Request) {
+export async function GET() {
 	return handle(async () => {
 		await requireSession();
 		const [draft, live] = await Promise.all([getDraft(), getLive()]);

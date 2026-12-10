@@ -54,14 +54,14 @@ beforeEach(() => {
 describe("draft route", () => {
 	it("unauthenticated draft GET → 401", async () => {
 		signedIn = false;
-		const res = await draftRoute.GET(req("GET"));
+		const res = await draftRoute.GET();
 		expect(res.status).toBe(401);
 	});
 
 	it("draft GET falls back to seed when table empty", async () => {
 		vi.mocked(db.getDraft).mockResolvedValue(null);
 		vi.mocked(db.getLive).mockResolvedValue(null);
-		const res = await draftRoute.GET(req("GET"));
+		const res = await draftRoute.GET();
 		const body = await res.json();
 		expect(res.status).toBe(200);
 		expect(body.rev).toBe(0);
@@ -74,7 +74,7 @@ describe("draft route", () => {
 		live.meta.title = "from live";
 		vi.mocked(db.getDraft).mockResolvedValue(null);
 		vi.mocked(db.getLive).mockResolvedValue({ doc: live, publishedAt: "x" });
-		const body = await (await draftRoute.GET(req("GET"))).json();
+		const body = await (await draftRoute.GET()).json();
 		expect(body.doc.meta.title).toBe("from live");
 	});
 
