@@ -13,7 +13,10 @@ OUT.mkdir(exist_ok=True)
 
 def ink_to_alpha(src: Path, dst: Path, max_w: int = 1200) -> None:
     """Black ink on white → black with alpha = darkness, cropped to the ink."""
-    img = Image.open(src).convert("L")
+    src_img = Image.open(src).convert("RGBA")
+    flat = Image.new("RGBA", src_img.size, (255, 255, 255, 255))
+    flat.alpha_composite(src_img)  # sources may already be transparent (ink on clear)
+    img = flat.convert("L")
     alpha = img.point(lambda v: 255 - v)
     bbox = alpha.point(lambda v: 255 if v > 24 else 0).getbbox()
     out = Image.new("RGBA", img.size, (0, 0, 0, 0))
