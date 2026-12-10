@@ -51,7 +51,7 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 	const [confirmDiscard, setConfirmDiscard] = useState(false);
 	const [historyOpen, setHistoryOpen] = useState(false);
 	const [published, setPublished] = useState(false);
-	const [toast, setToast] = useState<{ msg: string; n: number } | null>(null);
+	const [toast, setToast] = useState<{ msg: string; n: number; action?: { label: string; ariaLabel?: string; run(): void } } | null>(null);
 	const [taps, setTaps] = useState<Record<string, number>>({});
 	const [snap, setSnap] = useState<"peek" | "half" | "full">("peek");
 	const wide = useIsWide();
@@ -65,7 +65,11 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 	}, []);
 
 	const act = useCallback((a: Action) => dispatch({ ...a, at: performance.now() } as Action), []);
-	const notify = useCallback((msg: string) => setToast((t) => ({ msg, n: (t?.n ?? 0) + 1 })), []);
+	const notify = useCallback(
+		(msg: string, action?: { label: string; ariaLabel?: string; run(): void }) => setToast((t) => ({ msg, action, n: (t?.n ?? 0) + 1 })),
+		[],
+	);
+	const undo = useCallback(() => dispatch({ type: "undo" }), []);
 	const select = useCallback(
 		(sel: Selection | null) => {
 			setSelection(sel);
@@ -76,7 +80,7 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 
 	useEffect(() => {
 		if (!toast) return;
-		const t = setTimeout(() => setToast(null), 2400);
+		const t = setTimeout(() => setToast(null), toast.action ? 5000 : 2400);
 		return () => clearTimeout(t);
 	}, [toast]);
 
@@ -131,7 +135,7 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 		notify("restored into your draft ♡");
 	}
 
-	const ctx: StudioCtx = useMemo(() => ({ doc, act, selection, select, taps, notify }), [doc, act, selection, select, taps, notify]);
+	const ctx: StudioCtx = useMemo(() => ({ doc, act, selection, select, taps, notify, undo }), [doc, act, selection, select, taps, notify, undo]);
 
 	const tabs = (
 		<>
@@ -280,8 +284,20 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 				) : null}
 
 				{toast ? (
-					<div className="st-toast" role="status" key={toast.n}>
+					<div className="st-toast" role="status" key={toast.n} data-action={toast.action ? true : undefined}>
 						{toast.msg}
+						{toast.action ? (
+							<button
+								type="button"
+								aria-label={toast.action.ariaLabel ?? toast.action.label}
+								onClick={() => {
+									toast.action!.run();
+									setToast(null);
+								}}
+							>
+								{toast.action.label}
+							</button>
+						) : null}
 					</div>
 				) : null}
 			</div>

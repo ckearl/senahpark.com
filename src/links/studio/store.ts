@@ -22,6 +22,8 @@ export type Action =
 	| ({ type: "setMeta"; patch: Partial<PageDoc["meta"]> } & Stamp)
 	| ({ type: "addLibrary"; item: LibraryItem } & Stamp)
 	| ({ type: "removeLibrary"; id: string } & Stamp)
+	/** fills a link/featured block's empty title and missing picture from a link preview */
+	| ({ type: "fillPreview"; id: string; title?: string; imageUrl?: string } & Stamp)
 	| { type: "replace"; doc: PageDoc; resetHistory?: boolean };
 
 export type StudioAction = Action | { type: "undo" } | { type: "redo" };
@@ -91,6 +93,21 @@ function apply(doc: PageDoc, a: Action): PageDoc {
 			return { ...doc, library: [a.item, ...doc.library.filter((l) => l.url !== a.item.url)].slice(0, 200) };
 		case "removeLibrary":
 			return { ...doc, library: doc.library.filter((l) => l.id !== a.id) };
+		case "fillPreview":
+			return {
+				...doc,
+				blocks: doc.blocks.map((b) => {
+					if (b.id !== a.id) return b;
+					if (b.type === "link") {
+						return { ...b, title: b.title || a.title || "", thumb: b.thumb ?? (a.imageUrl ? { kind: "image", url: a.imageUrl } : undefined) };
+					}
+					if (b.type === "featured") {
+						const placeholder = b.photos.length === 1 && b.photos[0].startsWith("/links/");
+						return { ...b, title: b.title || a.title || "", photos: a.imageUrl && placeholder ? [a.imageUrl] : b.photos };
+					}
+					return b;
+				}),
+			};
 		case "replace":
 			return a.doc;
 	}

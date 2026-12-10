@@ -12,7 +12,8 @@ export type StudioCtx = {
 	selection: Selection | null;
 	select(sel: Selection | null): void;
 	taps: Record<string, number>;
-	notify(msg: string): void;
+	notify(msg: string, action?: { label: string; ariaLabel?: string; run(): void }): void;
+	undo(): void;
 };
 
 export const StudioContext = createContext<StudioCtx | null>(null);
