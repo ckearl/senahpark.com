@@ -134,3 +134,18 @@ describe("session", () => {
 		expect((thrown as Response).status).toBe(403);
 	});
 });
+
+describe("session revocation", () => {
+	it("a valid session stops working once the email is removed from the allow-list", async () => {
+		const token = await createSessionToken("toph@example.com");
+		await expect(readSession(token)).resolves.toEqual({ email: "toph@example.com" });
+		vi.stubEnv("LINKS_ALLOWED_EMAILS", "senah@example.com");
+		await expect(readSession(token)).resolves.toBeNull();
+		vi.unstubAllEnvs();
+	});
+	it("allow-list matching ignores case and spaces", async () => {
+		vi.stubEnv("LINKS_ALLOWED_EMAILS", " Senah@Example.com ,x@y.z");
+		await expect(readSession(await createSessionToken("senah@example.com"))).resolves.toEqual({ email: "senah@example.com" });
+		vi.unstubAllEnvs();
+	});
+});

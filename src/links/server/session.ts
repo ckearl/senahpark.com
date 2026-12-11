@@ -19,13 +19,23 @@ export async function createSessionToken(email: string): Promise<string> {
 		.sign(secret());
 }
 
+/** Edge-safe allow-list check (middleware can't import the server-only env module). */
+export function isAllowedEmail(email: string): boolean {
+	const allowed = (process.env.LINKS_ALLOWED_EMAILS ?? "")
+		.split(",")
+		.map((e) => e.trim().toLowerCase())
+		.filter(Boolean);
+	return allowed.includes(email.trim().toLowerCase());
+}
+
 export async function readSession(cookieValue?: string): Promise<{ email: string } | null> {
 	const dev = process.env.LINKS_DEV_SESSION_EMAIL;
 	if (process.env.NODE_ENV === "development" && dev) return { email: dev };
 	if (!cookieValue) return null;
 	try {
 		const { payload } = await jwtVerify(cookieValue, secret(), { algorithms: ["HS256"] });
-		return payload.sub ? { email: payload.sub } : null;
+		// re-check the allow-list every time, so removing an email revokes its sessions
+		return payload.sub && isAllowedEmail(payload.sub) ? { email: payload.sub } : null;
 	} catch {
 		return null;
 	}

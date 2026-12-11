@@ -41,6 +41,19 @@ describe("parseOg", () => {
 	});
 });
 
+describe("parseOg on hostile pages", () => {
+	it("thousands of unclosed tags parse in linear time", () => {
+		const evil = "<title" .repeat(60_000) + "<meta " .repeat(60_000) + "<link ".repeat(60_000);
+		const t = performance.now();
+		expect(parseOg(evil, "https://x.test/")).toEqual({});
+		expect(performance.now() - t).toBeLessThan(300);
+	});
+	it("still finds tags in a normal head followed by a huge body", () => {
+		const html = `<html><HEAD><Title>Hi &amp; bye</TITLE><meta property="og:image" content="/a.png"></head><body>${"<p>x</p>".repeat(100_000)}</body>`;
+		expect(parseOg(html, "https://x.test/p")).toEqual({ title: "Hi & bye", image: "https://x.test/a.png" });
+	});
+});
+
 describe("unfurl", () => {
 	const html = (body: string, status = 200, type = "text/html; charset=utf-8") =>
 		new Response(body, { status, headers: { "content-type": type } });

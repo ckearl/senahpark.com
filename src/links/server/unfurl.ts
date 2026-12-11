@@ -19,8 +19,24 @@ function attr(tag: string, name: string): string | undefined {
 	return m ? (m[2] ?? m[3] ?? m[4]) : undefined;
 }
 
-function meta(html: string, key: string): string | undefined {
-	for (const tag of html.match(/<meta\b[^>]*>/gi) ?? []) {
+/** Every `<name ...>` tag, found with one linear indexOf scan (no backtracking regex over the page). */
+function tags(html: string, lower: string, name: string): string[] {
+	const out: string[] = [];
+	const open = `<${name}`;
+	let i = 0;
+	while ((i = lower.indexOf(open, i)) !== -1) {
+		const next = lower.charCodeAt(i + open.length);
+		const end = lower.indexOf(">", i);
+		if (end === -1) break;
+		// whole tag name only: <meta> / <meta ...>, not <metadata>
+		if (next === 62 /* > */ || next === 47 /* / */ || next <= 32) out.push(html.slice(i, end + 1));
+		i = end + 1;
+	}
+	return out;
+}
+
+function meta(html: string, lower: string, key: string): string | undefined {
+	for (const tag of tags(html, lower, "meta")) {
 		const k = attr(tag, "property") ?? attr(tag, "name");
 		if (k?.toLowerCase() === key) {
 			const c = attr(tag, "content");
@@ -30,21 +46,40 @@ function meta(html: string, key: string): string | undefined {
 	return undefined;
 }
 
-function linkHref(html: string, rel: string): string | undefined {
-	for (const tag of html.match(/<link\b[^>]*>/gi) ?? []) {
+function linkHref(html: string, lower: string, rel: string): string | undefined {
+	for (const tag of tags(html, lower, "link")) {
 		const r = attr(tag, "rel")?.toLowerCase().split(/\s+/);
 		if (r?.includes(rel)) return attr(tag, "href");
 	}
 	return undefined;
 }
 
-export function parseOg(html: string, baseUrl: string): { title?: string; image?: string } {
+const MAX_HEAD = 256 * 1024;
+
+function titleText(html: string, lower: string): string | undefined {
+	const start = lower.indexOf("<title");
+	if (start === -1) return undefined;
+	const open = lower.indexOf(">", start);
+	if (open === -1) return undefined;
+	const close = lower.indexOf("</title", open);
+	return close === -1 ? undefined : html.slice(open + 1, close);
+}
+
+export function parseOg(page: string, baseUrl: string): { title?: string; image?: string } {
 	const out: { title?: string; image?: string } = {};
-	const titleTag = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
-	const title = meta(html, "og:title") ?? meta(html, "twitter:title") ?? (titleTag ? decode(titleTag.trim()) : undefined);
+	// preview tags live in <head>; never scan more than that (or 256 KB)
+	const headEnd = page.slice(0, MAX_HEAD).toLowerCase().indexOf("</head");
+	const html = page.slice(0, headEnd === -1 ? MAX_HEAD : headEnd);
+	const lower = html.toLowerCase();
+	const titleTag = titleText(html, lower);
+	const title = meta(html, lower, "og:title") ?? meta(html, lower, "twitter:title") ?? (titleTag ? decode(titleTag.trim()) : undefined);
 	if (title) out.title = title.replace(/\s+/g, " ").slice(0, 80);
 	const image =
-		meta(html, "og:image") ?? meta(html, "og:image:url") ?? meta(html, "twitter:image") ?? linkHref(html, "apple-touch-icon") ?? linkHref(html, "icon");
+		meta(html, lower, "og:image") ??
+		meta(html, lower, "og:image:url") ??
+		meta(html, lower, "twitter:image") ??
+		linkHref(html, lower, "apple-touch-icon") ??
+		linkHref(html, lower, "icon");
 	if (image) {
 		try {
 			out.image = new URL(decode(image), baseUrl).toString();
