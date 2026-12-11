@@ -137,7 +137,21 @@ JSON
 
 	# 4. attach it to the Amplify app
 	say "Amplify app $APP_ID ← compute role"
-	run aws_ amplify update-app --app-id "$APP_ID" --compute-role-arn "arn:aws:iam::$account:role/$ROLE"
+	# a just-created role takes a few seconds to become assumable, so retry
+	if [[ $DRY == 1 ]]; then
+		run aws_ amplify update-app --app-id "$APP_ID" --compute-role-arn "arn:aws:iam::$account:role/$ROLE"
+	else
+		local tries=0
+		until aws_ amplify update-app --app-id "$APP_ID" --compute-role-arn "arn:aws:iam::$account:role/$ROLE" >/dev/null 2>&1; do
+			tries=$((tries + 1))
+			if ((tries >= 8)); then
+				aws_ amplify update-app --app-id "$APP_ID" --compute-role-arn "arn:aws:iam::$account:role/$ROLE" >/dev/null
+				exit 1
+			fi
+			say "  role not visible to Amplify yet, retrying in 10s ($tries/8)"
+			sleep 10
+		done
+	fi
 
 	# 5. env vars, merged into the existing ones (update-app replaces the whole map)
 	say "Amplify env vars (merged, existing ones kept)"
