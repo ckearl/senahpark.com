@@ -9,7 +9,8 @@
 	color: var(--lk-text);
 	font-family: var(--lk-font-body);
 	font-size: calc(16px * var(--lk-scale));
-	line-height: 1.45;
+	line-height: var(--lk-leading, 1.45);
+	letter-spacing: var(--lk-tracking, normal);
 	-webkit-font-smoothing: antialiased;
 	overflow-x: clip;
 	isolation: isolate;
@@ -49,10 +50,11 @@
 	position: relative;
 	z-index: 1;
 	container-type: inline-size;
-	width: min(480px, calc(100% - 32px));
-	margin: 32px auto;
-	padding: 64px 20px 28px;
-	background: var(--lk-paper);
+	width: min(var(--lk-page-w, 480px), calc(100% - 32px));
+	margin: var(--lk-page-top, 32px) auto;
+	padding: 64px var(--lk-page-pad, 20px) 28px;
+	background: var(--lk-paper-bg, var(--lk-paper));
+	border: var(--lk-paper-border, 0 solid transparent);
 	border-radius: var(--lk-radius);
 	isolation: isolate;
 }
@@ -90,7 +92,7 @@
 		box-shadow: none !important;
 		padding-top: 56px;
 		/* let her backdrop show through on phones */
-		background: color-mix(in srgb, var(--lk-paper) 45%, transparent);
+		background: var(--lk-paper-bg-phone, color-mix(in srgb, var(--lk-paper) 45%, transparent));
 	}
 	.lk-paper[data-scallop]::before {
 		display: none;
@@ -207,8 +209,8 @@
 }
 .lk-photo {
 	position: relative;
-	width: 104px;
-	height: 104px;
+	width: var(--lk-photo, 104px);
+	height: var(--lk-photo, 104px);
 	margin-bottom: 6px;
 }
 .lk-photo-inner,
@@ -221,7 +223,7 @@
 	mask-repeat: no-repeat;
 }
 .lk-photo-ring {
-	inset: -6px;
+	inset: calc(-1 * var(--lk-ring, 6px));
 	background: var(--lk-accent);
 }
 .lk-photo-inner {
@@ -311,7 +313,7 @@
 .lk-blocks {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: var(--lk-gap, 14px);
 }
 .lk-block {
 	position: relative;
@@ -345,11 +347,14 @@
 }
 
 /* cards (link + featured) */
+/* Each card style declares its defaults as --lk-card-*-d; her fine-tune vars (no -d) win when set. */
 .lk-card {
 	display: block;
 	color: var(--lk-card-text);
 	background: var(--lk-card);
-	border-radius: 18px;
+	border-radius: var(--lk-card-radius, var(--lk-card-radius-d, 18px));
+	border: var(--lk-card-bw, var(--lk-card-bw-d, 0px)) var(--lk-card-bs, solid) var(--lk-card-bc-d, var(--lk-card-border));
+	box-shadow: var(--lk-card-shadow, var(--lk-card-shadow-d, none));
 	transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 .lk-card:hover {
@@ -361,22 +366,22 @@
 .lk-link {
 	display: flex;
 	align-items: center;
-	min-height: 64px;
+	min-height: calc(48px + 2 * var(--lk-card-pad, 8px));
 }
 .lk-card-link {
 	flex: 1;
 	display: flex;
 	align-items: center;
 	gap: 12px;
-	padding: 8px 4px 8px 8px;
-	min-height: 64px;
+	padding: var(--lk-card-pad, 8px) 4px var(--lk-card-pad, 8px) var(--lk-card-pad, 8px);
+	min-height: calc(48px + 2 * var(--lk-card-pad, 8px));
 }
 .lk-thumb,
 .lk-thumb-spacer {
 	flex: none;
 	width: 48px;
 	height: 48px;
-	border-radius: 12px;
+	border-radius: var(--lk-thumb-radius, 12px);
 	object-fit: cover;
 }
 .lk-thumb--emoji {
@@ -389,8 +394,8 @@
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	align-items: center;
-	text-align: center;
+	align-items: var(--lk-card-items, center);
+	text-align: var(--lk-card-align, center);
 	gap: 1px;
 	min-width: 0;
 }
@@ -405,20 +410,24 @@
 }
 
 /* card style variants */
-.lk-root[data-card="pill"] .lk-card {
-	border-radius: 999px;
+.lk-root[data-card="pill"] {
+	--lk-card-radius-d: 999px;
 }
 .lk-root[data-card="pill"] .lk-thumb,
 .lk-root[data-card="pill"] .lk-thumb-spacer {
-	border-radius: 999px;
+	border-radius: var(--lk-thumb-radius, 999px);
+}
+.lk-root[data-card="outline"] {
+	--lk-card-bw-d: 2px;
 }
 .lk-root[data-card="outline"] .lk-card {
 	background: transparent;
 	color: var(--lk-text);
-	border: 2px solid var(--lk-card-border);
+}
+.lk-root[data-card="tag"] {
+	--lk-card-radius-d: 10px;
 }
 .lk-root[data-card="tag"] .lk-card {
-	border-radius: 10px;
 	clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
 	padding-left: 12px;
 }
@@ -434,11 +443,13 @@
 	background: var(--lk-paper);
 	box-shadow: inset 0 0 0 1.5px var(--lk-card-border);
 }
+.lk-root[data-card="polaroid"] {
+	--lk-card-radius-d: 4px;
+	--lk-card-shadow-d: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 18px -8px rgb(0 0 0 / 0.25);
+}
 .lk-root[data-card="polaroid"] .lk-card {
 	background: #fff;
 	color: var(--lk-text);
-	border-radius: 4px;
-	box-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 18px -8px rgb(0 0 0 / 0.25);
 }
 .lk-root[data-card="polaroid"] .lk-block:nth-child(odd) .lk-card {
 	rotate: -0.6deg;
@@ -450,12 +461,16 @@
 	background: color-mix(in srgb, var(--lk-card) 55%, transparent);
 	-webkit-backdrop-filter: blur(10px) saturate(1.2);
 	backdrop-filter: blur(10px) saturate(1.2);
-	border: 1px solid rgb(255 255 255 / 0.55);
 }
-.lk-root[data-card="pop"] .lk-card {
-	border: 2px solid var(--lk-card-text);
-	border-radius: 14px;
-	box-shadow: 4px 4px 0 var(--lk-card-text);
+.lk-root[data-card="glass"] {
+	--lk-card-bw-d: 1px;
+	--lk-card-bc-d: rgb(255 255 255 / 0.55);
+}
+.lk-root[data-card="pop"] {
+	--lk-card-bw-d: 2px;
+	--lk-card-bc-d: var(--lk-card-text);
+	--lk-card-radius-d: 14px;
+	--lk-card-shadow-d: 4px 4px 0 var(--lk-card-text);
 }
 .lk-root[data-card="pop"] .lk-card:active {
 	transform: translate(3px, 3px);
@@ -506,7 +521,7 @@
 /* featured */
 .lk-featured {
 	overflow: hidden;
-	padding: 10px;
+	padding: var(--lk-card-pad, 10px);
 }
 .lk-strip {
 	display: flex;
@@ -514,7 +529,7 @@
 	overflow-x: auto;
 	scroll-snap-type: x mandatory;
 	scrollbar-width: none;
-	border-radius: 12px;
+	border-radius: var(--lk-thumb-radius, 12px);
 }
 .lk-strip::-webkit-scrollbar {
 	display: none;
@@ -524,7 +539,7 @@
 	width: 72%;
 	aspect-ratio: 4 / 5;
 	object-fit: cover;
-	border-radius: 10px;
+	border-radius: var(--lk-thumb-radius, 10px);
 	scroll-snap-align: start;
 	background: color-mix(in srgb, var(--lk-paper) 50%, transparent);
 }
@@ -542,7 +557,7 @@
 	align-items: stretch;
 	color: var(--lk-card-text);
 	background: var(--lk-card);
-	border-radius: 16px;
+	border-radius: var(--lk-card-radius, 16px);
 	border: 2px dashed var(--lk-card-border);
 	position: relative;
 }
@@ -730,7 +745,7 @@
 	display: block;
 	width: 100%;
 	height: auto;
-	border-radius: 18px;
+	border-radius: var(--lk-card-radius, 18px);
 	-webkit-mask-size: 100% 100%;
 	mask-size: 100% 100%;
 }

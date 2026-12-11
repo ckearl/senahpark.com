@@ -10,6 +10,7 @@ import { applyPreset, PRESET_ORDER, PRESETS, type PresetKey } from "../../theme/
 import { Segmented, Toggle } from "../blocks/inspectors/fields";
 import { useStudio } from "../context";
 import { ImagePicker } from "../ImagePicker";
+import { TuneSection } from "./TuneSection";
 
 const SWATCHES = [
 	"#FFFFFF",
@@ -390,6 +391,9 @@ export function StyleTab() {
 			</Section>
 			<Section title="cards">
 				<CardStylePicker />
+			</Section>
+			<Section title="fine-tune">
+				<TuneSection />
 			</Section>
 			<Section title="motion">
 				<Toggle

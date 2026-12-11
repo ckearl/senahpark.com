@@ -195,7 +195,7 @@ export function applyPreset(doc: PageDoc, key: PresetKey, opts: { keepStickers: 
 	const preset = PRESETS[key];
 	return {
 		...doc,
-		theme: structuredClone(preset.theme),
+		theme: doc.theme.tune ? { ...structuredClone(preset.theme), tune: { ...doc.theme.tune } } : structuredClone(preset.theme),
 		stickers: opts.keepStickers ? doc.stickers : preset.starterStickers.map((s) => ({ ...structuredClone(s), id: newId() })),
 	};
 }

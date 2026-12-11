@@ -102,3 +102,70 @@ describe("fonts & css", () => {
 		).toContain("repeating-linear-gradient");
 	});
 });
+
+describe("fine-tune", () => {
+	const base = PRESETS.senah.theme;
+	const withTune = (tune: NonNullable<typeof base.tune>) => ({ ...base, tune });
+
+	it("a theme without tune emits no fine-tune vars (old pages look the same)", () => {
+		const vars = themeToCssVars(base);
+		for (const k of ["--lk-card-radius", "--lk-gap", "--lk-paper-bg", "--lk-page-w", "--lk-photo"]) expect(vars).not.toHaveProperty(k);
+	});
+
+	it("schema accepts a theme with no tune and rejects out-of-range values", () => {
+		expect(ThemeSchema.safeParse(base).success).toBe(true);
+		expect(ThemeSchema.safeParse(withTune({ cardRadius: 0, gap: 6 })).success).toBe(true);
+		expect(ThemeSchema.safeParse(withTune({ cardRadius: 99 })).success).toBe(false);
+		expect(ThemeSchema.safeParse(withTune({ cardSeeThrough: 95 })).success).toBe(false);
+	});
+
+	it("maps sizes to px vars", () => {
+		const v = themeToCssVars(
+			withTune({ cardRadius: 0, cardBorder: 3, cardBorderStyle: "dashed", cardPadding: 12, gap: 6, pageWidth: 560, pagePadding: 24, pageTop: 0, photoSize: 136, ringWidth: 3 }),
+		);
+		expect(v["--lk-card-radius"]).toBe("0px");
+		expect(v["--lk-card-bw"]).toBe("3px");
+		expect(v["--lk-card-bs"]).toBe("dashed");
+		expect(v["--lk-card-pad"]).toBe("12px");
+		expect(v["--lk-gap"]).toBe("6px");
+		expect(v["--lk-page-w"]).toBe("560px");
+		expect(v["--lk-page-pad"]).toBe("24px");
+		expect(v["--lk-page-top"]).toBe("0px");
+		expect(v["--lk-photo"]).toBe("136px");
+		expect(v["--lk-ring"]).toBe("3px");
+	});
+
+	it("link pictures round to about two thirds of the card corners", () => {
+		expect(themeToCssVars(withTune({ cardRadius: 18 }))["--lk-thumb-radius"]).toBe("12px");
+		expect(themeToCssVars(withTune({ cardRadius: 0 }))["--lk-thumb-radius"]).toBe("0px");
+	});
+
+	it("maps type, alignment and shadow", () => {
+		const v = themeToCssVars(withTune({ letterSpacing: 4, lineHeight: 1.6, cardAlign: "left", cardShadow: "none" }));
+		expect(v["--lk-tracking"]).toBe("0.04em");
+		expect(v["--lk-leading"]).toBe("1.6");
+		expect(v["--lk-card-align"]).toBe("left");
+		expect(v["--lk-card-items"]).toBe("flex-start");
+		expect(v["--lk-card-shadow"]).toBe("none");
+		expect(themeToCssVars(withTune({ cardShadow: "pop" }))["--lk-card-shadow"]).toContain("4px 4px 0");
+	});
+
+	it("see-through mixes card and paper with transparent; phones scale the 45% show-through", () => {
+		const v = themeToCssVars(withTune({ cardSeeThrough: 40, paperSeeThrough: 30 }));
+		expect(v["--lk-card"]).toBe(`color-mix(in srgb, ${base.colors.cardFill} 60%, transparent)`);
+		expect(v["--lk-paper-bg"]).toBe(`color-mix(in srgb, ${base.colors.paper} 70%, transparent)`);
+		expect(v["--lk-paper-bg-phone"]).toBe(`color-mix(in srgb, ${base.colors.paper} 31.5%, transparent)`);
+		expect(v["--lk-paper"]).toBe(base.colors.paper);
+	});
+
+	it("paper border uses the chosen color role", () => {
+		expect(themeToCssVars(withTune({ paperBorder: 2, paperBorderColor: "accent" }))["--lk-paper-border"]).toBe(`2px solid ${base.colors.accent}`);
+		expect(themeToCssVars(withTune({ paperBorder: 1 }))["--lk-paper-border"]).toBe(`1px solid ${base.colors.cardBorder}`);
+	});
+
+	it("applyPreset keeps her fine-tuning", () => {
+		const doc = seedDoc();
+		doc.theme.tune = { cardRadius: 0, gap: 8 };
+		expect(applyPreset(doc, "butter", { keepStickers: true }).theme.tune).toEqual({ cardRadius: 0, gap: 8 });
+	});
+});

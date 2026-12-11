@@ -102,6 +102,30 @@ export const BackdropSchema = z.discriminatedUnion("kind", [
 	}),
 ]);
 
+const px = (min: number, max: number) => z.number().min(min).max(max).optional();
+
+/** Fine-tune settings. Every field is optional: missing means "the style's own value". */
+export const TuneSchema = z.object({
+	cardRadius: px(0, 40),
+	cardBorder: px(0, 6),
+	cardBorderStyle: z.enum(["solid", "dashed", "dotted", "double"]).optional(),
+	cardPadding: px(2, 24),
+	cardSeeThrough: px(0, 90),
+	cardShadow: z.enum(["none", "soft", "lifted", "pop"]).optional(),
+	cardAlign: z.enum(["center", "left"]).optional(),
+	gap: px(0, 40),
+	pageWidth: px(340, 640),
+	pagePadding: px(8, 40),
+	pageTop: px(0, 120),
+	paperSeeThrough: px(0, 100),
+	paperBorder: px(0, 6),
+	paperBorderColor: z.enum(["edges", "accent", "text"]).optional(),
+	photoSize: px(64, 160),
+	ringWidth: px(0, 14),
+	letterSpacing: px(-2, 8),
+	lineHeight: px(1.2, 1.9),
+});
+
 export const ThemeSchema = z.object({
 	preset: z.string().max(40),
 	colors: ColorsSchema,
@@ -117,6 +141,7 @@ export const ThemeSchema = z.object({
 	card: z.object({ style: z.enum(CARD_STYLES), thumbnail: z.enum(["left", "none"]) }),
 	socialsStyle: z.enum(["outline", "filled", "circle"]),
 	motion: z.object({ entrance: z.boolean() }),
+	tune: TuneSchema.optional(),
 });
 
 /* ── header ─────────────────────────────────────────────────── */
@@ -233,6 +258,7 @@ export const PageDocSchema = z.object({
 export type Colors = z.infer<typeof ColorsSchema>;
 export type Backdrop = z.infer<typeof BackdropSchema>;
 export type Theme = z.infer<typeof ThemeSchema>;
+export type Tune = z.infer<typeof TuneSchema>;
 export type Header = z.infer<typeof HeaderSchema>;
 export type Block = z.infer<typeof BlockSchema>;
 export type BlockOf<T extends BlockType> = Extract<Block, { type: T }>;

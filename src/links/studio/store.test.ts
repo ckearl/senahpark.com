@@ -117,3 +117,16 @@ describe("studio reducer", () => {
 		expect(s.present.blocks).toHaveLength(100);
 	});
 });
+
+describe("fine-tune in the reducer", () => {
+	it("setTheme merges tune fields and tune: undefined resets them", async () => {
+		const { studioReducer } = await import("./store");
+		const { seedDoc } = await import("../seed");
+		let s = { past: [], present: seedDoc(), future: [] } as Parameters<typeof studioReducer>[0];
+		s = studioReducer(s, { type: "setTheme", patch: { tune: { cardRadius: 0 } }, at: 1 });
+		s = studioReducer(s, { type: "setTheme", patch: { tune: { gap: 6 } }, at: 5000 });
+		expect(s.present.theme.tune).toEqual({ cardRadius: 0, gap: 6 });
+		s = studioReducer(s, { type: "setTheme", patch: { tune: undefined }, at: 9000 });
+		expect(s.present.theme.tune).toBeUndefined();
+	});
+});

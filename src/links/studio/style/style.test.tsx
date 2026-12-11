@@ -80,3 +80,34 @@ describe("style tab", () => {
 		expect((document.querySelector(".st-phone .lk-root") as HTMLElement).style.backgroundImage).toContain("repeating-linear-gradient");
 	});
 });
+
+describe("fine-tune", () => {
+	it("an untouched corners slider shows the card style's own value", async () => {
+		const { CARD_DEFAULTS } = await import("./TuneSection");
+		await openStyle();
+		const style = seedDoc().theme.card.style;
+		expect((screen.getByLabelText("card corners") as HTMLInputElement).value).toBe(String(CARD_DEFAULTS[style].radius));
+	});
+
+	it("square corners and wider spacing reach the page; reset puts the look back", async () => {
+		await openStyle();
+		fireEvent.change(screen.getByLabelText("card corners"), { target: { value: "0" } });
+		fireEvent.change(screen.getByLabelText("space between blocks"), { target: { value: "24" } });
+		fireEvent.change(screen.getByLabelText("card see-through"), { target: { value: "50" } });
+		expect(pageVar("--lk-card-radius")).toBe("0px");
+		expect(pageVar("--lk-gap")).toBe("24px");
+		expect(pageVar("--lk-card")).toContain("50%");
+		fireEvent.click(screen.getByRole("button", { name: /reset fine-tuning/i }));
+		expect(pageVar("--lk-card-radius")).toBe("");
+		expect(pageVar("--lk-gap")).toBe("");
+		expect(pageVar("--lk-card")).not.toContain("color-mix");
+	});
+
+	it("card border width and style apply together", async () => {
+		await openStyle();
+		fireEvent.change(screen.getByLabelText("card border"), { target: { value: "3" } });
+		fireEvent.click(screen.getByRole("button", { name: "dashed" }));
+		expect(pageVar("--lk-card-bw")).toBe("3px");
+		expect(pageVar("--lk-card-bs")).toBe("dashed");
+	});
+});
