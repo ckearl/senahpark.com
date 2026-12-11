@@ -42,3 +42,10 @@ describe("re-anchoring", () => {
 		expect(anchorToPoint({ anchor: { kind: "block", blockId: "gone" }, x: 1, y: 1 }, rects, paper)).toBeNull();
 	});
 });
+
+describe("staying on the page", () => {
+	it("a drop far outside the paper snaps to its edge", () => {
+		expect(pointToAnchor({ x: 2000, y: 5000 }, rects, paper)).toEqual({ anchor: { kind: "page" }, x: 100, y: 100 });
+		expect(pointToAnchor({ x: -900, y: -900 }, rects, paper)).toEqual({ anchor: { kind: "page" }, x: 0, y: 0 });
+	});
+});

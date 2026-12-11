@@ -99,4 +99,38 @@ describe("useAutosave", () => {
 		expect(save).not.toHaveBeenCalled();
 		expect(result.current.rev).toBe(7);
 	});
+
+	it("a rejected save is not retried and waits for the next change", async () => {
+		const save = vi.fn<SaveFn>(async () => ({ ok: false as const, rejected: "invalid" as const }));
+		const { result, rerender } = renderHook(({ doc }) => useAutosave(doc, 1, save), { initialProps: { doc: docWithTitle("a") } });
+		rerender({ doc: docWithTitle("b") });
+		await act(async () => vi.advanceTimersByTimeAsync(1100));
+		expect(result.current.status).toBe("rejected");
+		await act(async () => vi.advanceTimersByTimeAsync(20000));
+		expect(save).toHaveBeenCalledTimes(1);
+		rerender({ doc: docWithTitle("c") });
+		await act(async () => vi.advanceTimersByTimeAsync(1100));
+		expect(save).toHaveBeenCalledTimes(2);
+	});
+
+	it("signed-out saves say so and stop", async () => {
+		const save = vi.fn<SaveFn>(async () => ({ ok: false as const, rejected: "signed-out" as const }));
+		const { result, rerender } = renderHook(({ doc }) => useAutosave(doc, 1, save), { initialProps: { doc: docWithTitle("a") } });
+		rerender({ doc: docWithTitle("b") });
+		await act(async () => vi.advanceTimersByTimeAsync(1100));
+		expect(result.current.status).toBe("signed-out");
+	});
+
+	it("after a reset with resetDoc, edits made meanwhile still get saved", async () => {
+		const save = vi.fn<SaveFn>(async (_d, rev) => ({ ok: true as const, rev: rev + 1 }));
+		const published = docWithTitle("published");
+		const { rerender } = renderHook(({ doc, rev, k, resetDoc }) => useAutosave(doc, rev, save, { resetKey: k, resetDoc }), {
+			initialProps: { doc: published, rev: 1, k: 0, resetDoc: undefined as undefined | ReturnType<typeof docWithTitle> },
+		});
+		rerender({ doc: docWithTitle("typed during publish"), rev: 5, k: 1, resetDoc: published });
+		await act(async () => vi.advanceTimersByTimeAsync(1100));
+		expect(save).toHaveBeenCalledTimes(1);
+		expect(save.mock.calls[0][0].meta.title).toBe("typed during publish");
+		expect(save.mock.calls[0][1]).toBe(5);
+	});
 });

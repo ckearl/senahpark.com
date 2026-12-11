@@ -47,6 +47,11 @@ describe("db", () => {
 		expect(ddb.commandCalls(PutCommand)[0].args[0].input.ConditionExpression).toContain("attribute_not_exists");
 	});
 
+	it("getDraft keeps the rev of an invalid draft so the next save can replace it", async () => {
+		ddb.on(GetCommand).resolves({ Item: { doc: { version: 99 }, rev: 12, updatedAt: "x" } });
+		await expect(db.getDraft()).resolves.toEqual({ doc: null, rev: 12, updatedAt: "x" });
+	});
+
 	it("getLive returns null for invalid doc", async () => {
 		ddb.on(GetCommand).resolves({ Item: { doc: { version: 99 }, publishedAt: "x" } });
 		await expect(db.getLive()).resolves.toBeNull();

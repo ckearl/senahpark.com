@@ -3,9 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { PageDoc } from "../schema";
 
-export type SaveResult = { ok: true; rev: number } | { ok: false; conflict: true; rev: number };
+export type SaveResult =
+	| { ok: true; rev: number }
+	| { ok: false; conflict: true; rev: number }
+	/** the server refused this doc (400) or the session ended (401): retrying won't help */
+	| { ok: false; rejected: "invalid" | "signed-out" };
 export type SaveFn = (doc: PageDoc, rev: number) => Promise<SaveResult>;
-export type SaveStatus = "idle" | "saving" | "saved" | "conflict" | "error";
+export type SaveStatus = "idle" | "saving" | "saved" | "conflict" | "error" | "rejected" | "signed-out";
 
 export const AUTOSAVE_DEBOUNCE_MS = 1000;
 const BACKOFF = [2000, 4000, 8000];
@@ -19,9 +23,9 @@ export function useAutosave(
 	doc: PageDoc,
 	initialRev: number,
 	save: SaveFn,
-	opts: { paused?: boolean; resetKey?: number } = {},
+	opts: { paused?: boolean; resetKey?: number; resetDoc?: PageDoc } = {},
 ): { status: SaveStatus; rev: number } {
-	const { paused = false, resetKey = 0 } = opts;
+	const { paused = false, resetKey = 0, resetDoc } = opts;
 	const [status, setStatus] = useState<SaveStatus>("idle");
 	const [rev, setRev] = useState(initialRev);
 
@@ -43,7 +47,7 @@ export function useAutosave(
 	useEffect(() => {
 		const s = r.current;
 		s.rev = initialRev;
-		s.saved = doc;
+		s.saved = resetDoc ?? doc;
 		s.pending = null;
 		s.conflict = false;
 		s.attempt = 0;
@@ -51,6 +55,11 @@ export function useAutosave(
 		s.timer = null;
 		setRev(initialRev);
 		setStatus("idle");
+		// edits made while publishing/restoring still need saving
+		if (doc !== s.saved) {
+			s.pending = doc;
+			schedule(AUTOSAVE_DEBOUNCE_MS);
+		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [initialRev, resetKey]);
 
@@ -70,6 +79,10 @@ export function useAutosave(
 			const res = await s.save(doc, s.rev);
 			s.inFlight = false;
 			if (!res.ok) {
+				if ("rejected" in res) {
+					setStatus(res.rejected === "signed-out" ? "signed-out" : "rejected");
+					return;
+				}
 				s.conflict = true;
 				setStatus("conflict");
 				return;

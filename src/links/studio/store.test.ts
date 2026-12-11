@@ -104,4 +104,16 @@ describe("studio reducer", () => {
 		const s = run(initStudio(seedDoc()), { type: "updateBlock", id: "amazon", patch: { title: "x" } }, { type: "replace", doc: seedDoc(), resetHistory: true });
 		expect(s.past).toHaveLength(0);
 	});
+
+	it("an action that would make the page unsaveable is ignored", () => {
+		const s0 = run(initStudio(seedDoc()), { type: "addSticker", sticker: sticker() });
+		const s = run(s0, { type: "updateSticker", id: "s1", patch: { x: 999 } });
+		expect(s).toBe(s0);
+	});
+
+	it("can't add more than 100 blocks", () => {
+		let s = initStudio({ ...seedDoc(), blocks: [] });
+		for (let i = 0; i < 105; i++) s = studioReducer(s, { type: "addBlock", block: { id: `d${i}`, type: "divider", hidden: false, kind: "dots" } });
+		expect(s.present.blocks).toHaveLength(100);
+	});
 });

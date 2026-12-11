@@ -43,7 +43,7 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 	const [state, dispatch] = useReducer(studioReducer, initial.doc, initStudio);
 	const doc = state.present;
 	const [live, setLive] = useState<PageDoc | null>(initial.live);
-	const [base, setBase] = useState({ rev: initial.rev, key: 0 });
+	const [base, setBase] = useState<{ rev: number; key: number; doc?: PageDoc }>({ rev: initial.rev, key: 0 });
 	const [selection, setSelection] = useState<Selection | null>(null);
 	const [tab, setTab] = useState<Tab>("links");
 	const [preview, setPreview] = useState(false);
@@ -59,7 +59,7 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 	const pageRef = useRef<HTMLDivElement>(null);
 	const pageEl = useCallback(() => pageRef.current, []);
 
-	const autosave = useAutosave(doc, base.rev, api.putDraft, { paused: publishing, resetKey: base.key });
+	const autosave = useAutosave(doc, base.rev, api.putDraft, { paused: publishing, resetKey: base.key, resetDoc: base.doc });
 	const conflict = autosave.status === "conflict" || publishConflict;
 	const dirty = !live || !deepEqual(doc, live);
 
@@ -104,21 +104,23 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 		const fresh = await api.getDraft();
 		dispatch({ type: "replace", doc: fresh.doc, resetHistory: true });
 		setLive(fresh.live);
-		setBase((b) => ({ rev: fresh.rev, key: b.key + 1 }));
+		setBase((b) => ({ rev: fresh.rev, key: b.key + 1, doc: fresh.doc }));
 		setPublishConflict(false);
 		setSelection(null);
 	}
 
 	async function publish() {
 		setPublishing(true);
+		const sent = doc;
 		try {
-			const res = await api.publish(doc, autosave.rev);
+			const res = await api.publish(sent, autosave.rev);
 			if (!res.ok) {
-				setPublishConflict(true);
+				if ("rejected" in res) notify(res.rejected === "signed-out" ? "you've been signed out — reload to sign in" : "couldn't publish this version — try undo");
+				else setPublishConflict(true);
 				return;
 			}
-			setLive(doc);
-			setBase((b) => ({ rev: res.rev, key: b.key + 1 }));
+			setLive(sent);
+			setBase((b) => ({ rev: res.rev, key: b.key + 1, doc: sent }));
 			setPublished(true);
 		} catch {
 			notify("couldn't publish — check your connection");
@@ -128,14 +130,19 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 	}
 
 	async function restore(at: string) {
-		const res = await api.restore(at, autosave.rev);
-		if (!res.ok) {
-			setPublishConflict(true);
-			return;
+		try {
+			const res = await api.restore(at, autosave.rev);
+			if (!res.ok) {
+				if ("rejected" in res) notify("couldn't restore that version");
+				else setPublishConflict(true);
+				return;
+			}
+			dispatch({ type: "replace", doc: res.doc });
+			setBase((b) => ({ rev: res.rev, key: b.key + 1, doc: res.doc }));
+			notify("restored into your draft ♡");
+		} catch {
+			notify("couldn't restore — check your connection");
 		}
-		dispatch({ type: "replace", doc: res.doc });
-		setBase((b) => ({ rev: res.rev, key: b.key + 1 }));
-		notify("restored into your draft ♡");
 	}
 
 	const ctx: StudioCtx = useMemo(

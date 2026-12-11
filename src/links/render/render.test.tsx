@@ -149,6 +149,36 @@ describe("coupon", () => {
 	});
 });
 
+describe("coupon shop", () => {
+	it("shop copies the code and follows its link in the same tap", async () => {
+		const writeText = vi.fn().mockResolvedValue(undefined);
+		Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+		render(<LinksPage doc={seedDoc()} mode="public" />);
+		const shop = screen.getByRole("link", { name: /shop with code senah15/i });
+		expect(shop.getAttribute("href")).toBe("http://artifactuprising.sjv.io/K093j9");
+		expect(shop.getAttribute("target")).toBe("_blank");
+		const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
+		await act(async () => {
+			shop.dispatchEvent(ev);
+		});
+		expect(writeText).toHaveBeenCalledWith("senah15");
+		expect(ev.defaultPrevented).toBe(false);
+	});
+
+	it("shop when nothing can copy shows the code and doesn't navigate away", async () => {
+		Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+		(document as unknown as { execCommand: () => boolean }).execCommand = () => false;
+		render(<LinksPage doc={seedDoc()} mode="public" />);
+		const ev = new MouseEvent("click", { bubbles: true, cancelable: true });
+		await act(async () => {
+			screen.getByRole("link", { name: /shop with code senah15/i }).dispatchEvent(ev);
+		});
+		expect(ev.defaultPrevented).toBe(true);
+		expect(screen.getByText("press and hold to copy")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "go to the shop" }).getAttribute("href")).toBe("http://artifactuprising.sjv.io/K093j9");
+	});
+});
+
 describe("LinksPage (edit)", () => {
 	it("edit mode does not navigate and calls onSelect", () => {
 		const onSelect = vi.fn();

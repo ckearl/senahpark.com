@@ -220,6 +220,8 @@
 	min-width: 5em;
 }
 .st-status[data-status="error"],
+.st-status[data-status="rejected"],
+.st-status[data-status="signed-out"],
 .st-status[data-status="conflict"] {
 	color: #c4566e;
 }

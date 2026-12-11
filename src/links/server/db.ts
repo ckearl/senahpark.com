@@ -29,13 +29,14 @@ const T = () => env().table;
 
 /* ── draft / live / history ─────────────────────────────────── */
 
-export async function getDraft(): Promise<{ doc: PageDoc; rev: number; updatedAt: string } | null> {
+/** `doc` is null when the stored draft no longer validates; `rev` is still real so the next save replaces it. */
+export async function getDraft(): Promise<{ doc: PageDoc | null; rev: number; updatedAt: string } | null> {
 	const { Item } = await ddb().send(new GetCommand({ TableName: T(), Key: { pk: PAGE, sk: "DRAFT" }, ConsistentRead: true }));
 	if (!Item) return null;
 	const parsed = parseDoc(Item.doc);
 	if (!parsed.ok) {
 		console.error("[links] stored draft is invalid:", parsed.error);
-		return null;
+		return { doc: null, rev: Number(Item.rev ?? 0), updatedAt: String(Item.updatedAt ?? "") };
 	}
 	return { doc: parsed.doc, rev: Number(Item.rev ?? 0), updatedAt: String(Item.updatedAt ?? "") };
 }
@@ -86,7 +87,7 @@ export async function publishDraft(docOverride?: PageDoc): Promise<{ publishedAt
 	let doc = docOverride;
 	if (!doc) {
 		const draft = await getDraft();
-		if (!draft) throw new Error("nothing to publish");
+		if (!draft?.doc) throw new Error("nothing to publish");
 		doc = draft.doc;
 	}
 	const publishedAt = new Date().toISOString();

@@ -21,6 +21,13 @@ export function collectAnchorRects(root: HTMLElement): { rects: AnchorRect[]; pa
 }
 
 const round = (n: number) => Math.round(n * 10) / 10;
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+/** keeps stickers on the page and inside the schema's bounds (x −50…150, y −2000…20000) */
+export function clampPlaced(p: Placed): Placed {
+	return p.anchor.kind === "page"
+		? { ...p, x: clamp(p.x, 0, 100), y: clamp(p.y, 0, 100) }
+		: { ...p, x: clamp(p.x, -40, 140), y: clamp(p.y, -1500, 15000) };
+}
 
 /** Where a point (viewport px) lands: the innermost block/header under it, else the page. */
 export function pointToAnchor(p: { x: number; y: number }, rects: AnchorRect[], paper: Box): Placed {
@@ -32,7 +39,7 @@ export function pointToAnchor(p: { x: number; y: number }, rects: AnchorRect[], 
 	if (hit) {
 		return { anchor: hit.anchor, x: round(((p.x - hit.rect.left) / hit.rect.width) * 100), y: round(p.y - hit.rect.top) };
 	}
-	return { anchor: { kind: "page" }, x: round(((p.x - paper.left) / paper.width) * 100), y: round(((p.y - paper.top) / paper.height) * 100) };
+	return clampPlaced({ anchor: { kind: "page" }, x: round(((p.x - paper.left) / paper.width) * 100), y: round(((p.y - paper.top) / paper.height) * 100) });
 }
 
 /** The inverse: a sticker's center in viewport px, or null if its anchor isn't rendered. */
@@ -46,9 +53,11 @@ export function anchorToPoint(s: Placed, rects: AnchorRect[], paper: Box): { x: 
 /** Moves a sticker by (dx, dy) px without changing its anchor. */
 export function nudge(s: Placed, dx: number, dy: number, rects: AnchorRect[], paper: Box): { x: number; y: number } {
 	if (s.anchor.kind === "page") {
-		return { x: round(s.x + (dx / (paper.width || 1)) * 100), y: round(s.y + (dy / (paper.height || 1)) * 100) };
+		const { x, y } = clampPlaced({ ...s, x: round(s.x + (dx / (paper.width || 1)) * 100), y: round(s.y + (dy / (paper.height || 1)) * 100) });
+		return { x, y };
 	}
 	const hit = rects.find((r) => sameAnchor(r.anchor, s.anchor));
 	const w = hit?.rect.width || paper.width || 1;
-	return { x: round(s.x + (dx / w) * 100), y: round(s.y + dy) };
+	const { x, y } = clampPlaced({ ...s, x: round(s.x + (dx / w) * 100), y: round(s.y + dy) });
+	return { x, y };
 }

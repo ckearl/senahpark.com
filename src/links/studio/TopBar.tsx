@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { SaveStatus } from "./useAutosave";
 
-const STATUS: Record<SaveStatus, string> = { idle: "", saving: "saving…", saved: "saved ✓", conflict: "not saved", error: "offline — retrying…" };
+const STATUS: Record<SaveStatus, string> = {
+	idle: "",
+	saving: "saving…",
+	saved: "saved ✓",
+	conflict: "not saved",
+	error: "offline — retrying…",
+	rejected: "couldn't save that last change — try undo",
+	"signed-out": "signed out — reload to sign in",
+};
 
 export function TopBar(props: {
 	status: SaveStatus;

@@ -4,7 +4,7 @@ import { useDrag, useGesture } from "@use-gesture/react";
 import { useRef } from "react";
 import type { Anchor, Sticker } from "../../schema";
 import { useStudio } from "../context";
-import { anchorToPoint, collectAnchorRects, nudge, pointToAnchor, type AnchorRect, type Box } from "./anchor";
+import { anchorToPoint, clampPlaced, collectAnchorRects, nudge, pointToAnchor, type AnchorRect, type Box } from "./anchor";
 
 const SNAPS = [0, 15, -15, 45, -45, 90, -90, 180, -180];
 const snapAngle = (deg: number) => {
@@ -54,7 +54,10 @@ export function StickerHandles({ id }: { id: string }) {
 					return;
 				}
 				const pos = placeIn(st.s.anchor, p, st.rects, st.paper);
-				if (pos) update(pos);
+				if (pos) {
+					const { x, y } = clampPlaced({ anchor: st.s.anchor, ...pos });
+					update({ x, y });
+				}
 			},
 			onPinchStart: () => {
 				start.current = measure();

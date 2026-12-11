@@ -126,20 +126,26 @@ describe("tap route", () => {
 });
 
 describe("sign-in request route", () => {
-	it("answers before doing any work and links to the configured site, not the request origin", async () => {
-		const after = vi.fn();
-		vi.doMock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after }));
-		const login = { requestSignIn: vi.fn() };
-		vi.doMock("@/links/server/login", () => login);
-		vi.stubEnv("NODE_ENV", "production");
-		const { POST } = await import("./auth/request/route");
-		const res = await POST(req("POST", { email: "senah@example.com" }, { origin: "https://www.senahpark.com" }));
-		expect(res.status).toBe(200);
-		expect(login.requestSignIn).not.toHaveBeenCalled();
-		expect(after).toHaveBeenCalledTimes(1);
-		await after.mock.calls[0][0]();
-		expect(login.requestSignIn).toHaveBeenCalledWith("senah@example.com", "https://senahpark.com");
-		vi.unstubAllEnvs();
+	it("does the work before answering, links to the configured site, and always takes the same minimum time", async () => {
+		vi.useFakeTimers();
+		try {
+			const login = { requestSignIn: vi.fn(async () => undefined), MIN_RESPONSE_MS: 1200 };
+			vi.doMock("@/links/server/login", () => login);
+			vi.stubEnv("NODE_ENV", "production");
+			vi.resetModules();
+			const { POST } = await import("./auth/request/route");
+			const { MIN_RESPONSE_MS } = login;
+			let done = false;
+			const p = POST(req("POST", { email: "senah@example.com" }, { origin: "https://www.senahpark.com" })).then((r) => ((done = true), r));
+			await vi.advanceTimersByTimeAsync(MIN_RESPONSE_MS - 100);
+			expect(login.requestSignIn).toHaveBeenCalledWith("senah@example.com", "https://senahpark.com");
+			expect(done).toBe(false);
+			await vi.advanceTimersByTimeAsync(200);
+			expect((await p).status).toBe(200);
+		} finally {
+			vi.useRealTimers();
+			vi.unstubAllEnvs();
+		}
 	});
 });
 

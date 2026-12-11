@@ -6,6 +6,8 @@ import { sendSignInEmail } from "./ses";
 
 export const TOKEN_MINUTES = 15;
 export const MAX_REQUESTS_PER_HOUR = 5;
+/** Every sign-in request answers after at least this long, so allowed and unknown emails look the same from outside. */
+export const MIN_RESPONSE_MS = 1200;
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 const nowSec = () => Math.floor(Date.now() / 1000);

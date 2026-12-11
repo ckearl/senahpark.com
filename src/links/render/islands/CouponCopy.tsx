@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FLOWER_PATH } from "../../stickers/flowerPath";
-import { beaconTap, copyText } from "./copy";
+import { beaconTap, copyText, copyTextNow } from "./copy";
 import { Toast } from "./Toast";
 
 function PetalBurst({ n }: { n: number }) {
@@ -30,9 +30,18 @@ export function CouponCopy({ code, url, blockId }: { code: string; url?: string;
 		return ok;
 	}
 
-	async function shop() {
-		await copy();
-		if (url) window.open(url, "_blank", "noopener,noreferrer");
+	/** A real link, so the browser navigates inside the tap (in-app browsers block window.open after an await). */
+	function shop(e: React.MouseEvent<HTMLAnchorElement>) {
+		beaconTap(blockId);
+		const ok = copyTextNow(code);
+		setN((x) => x + 1);
+		if (ok) {
+			setState("copied");
+			return;
+		}
+		// nothing could copy: stay so they can grab the code first
+		e.preventDefault();
+		setState("manual");
 	}
 
 	return (
@@ -42,9 +51,9 @@ export function CouponCopy({ code, url, blockId }: { code: string; url?: string;
 					copy
 				</button>
 				{url ? (
-					<button type="button" className="lk-btn lk-btn--ghost" aria-label={`shop with code ${code}`} onClick={shop}>
+					<a className="lk-btn lk-btn--ghost" href={url} target="_blank" rel="noopener noreferrer" aria-label={`shop with code ${code}`} onClick={shop}>
 						shop
-					</button>
+					</a>
 				) : null}
 			</span>
 			{state === "copied" && n > 0 ? <PetalBurst n={n} /> : null}
@@ -52,6 +61,11 @@ export function CouponCopy({ code, url, blockId }: { code: string; url?: string;
 				<span className="lk-manual">
 					<input readOnly value={code} autoFocus onFocus={(e) => e.currentTarget.select()} aria-label="discount code" />
 					<span className="lk-manual-hint">press and hold to copy</span>
+					{url ? (
+						<a className="lk-manual-go" href={url} target="_blank" rel="noopener noreferrer">
+							go to the shop
+						</a>
+					) : null}
 				</span>
 			) : null}
 			<Toast msg={state === "copied" ? `copied ${code} ♡` : null} n={n} />

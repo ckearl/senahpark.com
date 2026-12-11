@@ -15,7 +15,14 @@ async function ok<T>(res: Response): Promise<T> {
 	return (await res.json()) as T;
 }
 
-type Conflict = { ok: false; conflict: true; rev: number };
+type Conflict = { ok: false; conflict: true; rev: number } | { ok: false; rejected: "invalid" | "signed-out" };
+
+async function rejection(res: Response): Promise<Conflict | null> {
+	if (res.status === 409) return { ok: false, conflict: true, rev: (await res.json()).rev };
+	if (res.status === 401) return { ok: false, rejected: "signed-out" };
+	if (res.status >= 400 && res.status < 500) return { ok: false, rejected: "invalid" };
+	return null;
+}
 
 export const api = {
 	async getDraft(): Promise<{ doc: PageDoc; rev: number; live: PageDoc | null }> {
@@ -24,11 +31,14 @@ export const api = {
 	async putDraft(doc: PageDoc, rev: number): Promise<SaveResult> {
 		const res = await call("/api/links/draft", "PUT", { doc, rev });
 		if (res.status === 409) return { ok: false, conflict: true, rev: (await res.json()).rev };
+		if (res.status === 401) return { ok: false, rejected: "signed-out" };
+		if (res.status >= 400 && res.status < 500) return { ok: false, rejected: "invalid" };
 		return { ok: true, rev: (await ok<{ rev: number }>(res)).rev };
 	},
 	async publish(doc: PageDoc, rev: number): Promise<{ ok: true; rev: number; publishedAt: string } | Conflict> {
 		const res = await call("/api/links/publish", "POST", { doc, rev });
-		if (res.status === 409) return { ok: false, conflict: true, rev: (await res.json()).rev };
+		const no = await rejection(res);
+		if (no) return no;
 		return { ok: true, ...(await ok<{ rev: number; publishedAt: string }>(res)) };
 	},
 	async getHistory(): Promise<{ items: { at: string }[] }> {
@@ -36,7 +46,8 @@ export const api = {
 	},
 	async restore(at: string, rev: number): Promise<{ ok: true; rev: number; doc: PageDoc } | Conflict> {
 		const res = await call("/api/links/restore", "POST", { at, rev });
-		if (res.status === 409) return { ok: false, conflict: true, rev: (await res.json()).rev };
+		const no = await rejection(res);
+		if (no) return no;
 		return { ok: true, ...(await ok<{ rev: number; doc: PageDoc }>(res)) };
 	},
 	async getInsights(): Promise<{ counts: Record<string, number> }> {

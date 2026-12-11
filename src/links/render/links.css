@@ -644,6 +644,16 @@
 	-webkit-user-select: all;
 	user-select: all;
 }
+.lk-manual-go {
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: underline !important;
+	text-underline-offset: 2px;
+}
+.lk-btn {
+	display: inline-block;
+	text-decoration: none;
+}
 .lk-manual-hint {
 	font-size: 11px;
 	opacity: 0.7;

@@ -1,4 +1,4 @@
-import { normalizeDoc, type Block, type Header, type LibraryItem, type PageDoc, type Sticker, type Theme } from "../schema";
+import { normalizeDoc, PageDocSchema, type Block, type Header, type LibraryItem, type PageDoc, type Sticker, type Theme } from "../schema";
 import { applyPreset, type PresetKey } from "../theme/presets";
 
 export const UNDO_DEPTH = 100;
@@ -132,6 +132,8 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
 		return { past: [...state.past, state.present], present: next, future: rest };
 	}
 	const next = normalizeDoc(apply(state.present, action));
+	// never let an edit produce a page the server would refuse to save (out-of-range sticker, too many blocks…)
+	if (next !== state.present && action.type !== "replace" && !PageDocSchema.safeParse(next).success) return state;
 	if (action.type === "replace") {
 		return action.resetHistory ? initStudio(next) : { past: [...state.past, state.present].slice(-UNDO_DEPTH), present: next, future: [] };
 	}

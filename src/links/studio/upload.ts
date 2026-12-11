@@ -42,7 +42,13 @@ export async function resizeImage(file: Blob, max: number, keepPng: boolean, cut
 	bmp.close?.();
 	if (cutOutWhite) removeWhite(ctx, w, h);
 	const transparent = keepPng && (cutOutWhite || hasAlpha(ctx, w, h));
-	return transparent ? toBlob(canvas, "image/png") : toBlob(canvas, "image/webp", 0.85);
+	return transparent ? toBlob(canvas, "image/png") : encodeOpaque(canvas);
+}
+
+/** WebP where supported; Safari/iOS silently hand back PNG for WebP, so fall back to JPEG there. */
+export async function encodeOpaque(canvas: HTMLCanvasElement): Promise<Blob> {
+	const webp = await toBlob(canvas, "image/webp", 0.85);
+	return webp.type === "image/webp" ? webp : toBlob(canvas, "image/jpeg", 0.85);
 }
 
 /**
