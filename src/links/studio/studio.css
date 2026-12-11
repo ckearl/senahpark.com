@@ -1237,6 +1237,8 @@
 .st-fonts {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
+	/* rows keep their natural height and the list scrolls; without this the clipped buttons get squashed to fit max-height */
+	grid-auto-rows: max-content;
 	gap: 6px;
 	max-height: 220px;
 	overflow-y: auto;
@@ -1251,6 +1253,7 @@
 	color: var(--st-ink);
 	cursor: pointer;
 	text-align: left;
+	line-height: 1.35;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
