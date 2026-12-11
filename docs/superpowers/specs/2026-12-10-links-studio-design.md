@@ -326,3 +326,32 @@ Build on branch `links-studio` (worktree at `portfolio_2025/senahpark.com-links-
 - **shapes** (circle, blob, arch, scallop, star, heart, rounded) in any color — kept because "shapes" was in her original ask.
 
 Every upload/import is saved to `PageDoc.library` (`{ id, url, label? }[]`, max 200) so it stays in her tray for reuse, independent of whether it's currently placed. Mood presets now start with her flowers and shapes instead of drawn art. Word stickers (and their Caveat dependency) are gone; Caveat still loads for the handwritten/sticky text styles.
+
+### 8.2 Fine-tune settings (2026-12-10)
+
+**Why:** Senah wants finer control over borders, spacing, padding and transparency. Her inspiration (a square-cornered, flat linktr.ee page) is not reachable with fixed card styles.
+
+**Decided (Toph approved):** the settings apply to the whole page, in a "fine-tune" section of the Style tab, with live preview and a reset button. Per-block overrides are a non-goal for now.
+
+**Model:** `theme.tune` is optional, and every field in it is optional. A missing field means "use the card style's or the page's built-in value", so saved drafts and the live page render exactly as before. Applying a preset keeps `tune`. Reset clears it.
+
+| field | range | effect |
+|---|---|---|
+| cardRadius | 0–40 px | corners of every card, including pill; link pictures round to about ⅔ of it. Paper tag keeps its notch |
+| cardBorder / cardBorderStyle | 0–6 px; solid, dashed, dotted, double | card edge, drawn in the "card edges" color |
+| cardPadding | 2–24 px | space inside link and featured cards |
+| cardSeeThrough | 0–90 % | card fill transparency |
+| cardShadow | none, soft, lifted, pop | overrides the style's shadow |
+| cardAlign | center, left | card text alignment |
+| gap | 0–40 px | space between blocks |
+| pageWidth | 340–640 px | paper width on wide screens |
+| pagePadding | 8–40 px | paper side padding |
+| pageTop | 0–120 px | margin above and below the paper |
+| paperSeeThrough | 0–100 % | paper transparency; on phones it scales the existing 45 % show-through |
+| paperBorder / paperBorderColor | 0–6 px; edges, accent, text | outline around the paper |
+| photoSize | 64–160 px | header photo size |
+| ringWidth | 0–14 px | photo ring thickness (when the ring is on) |
+| letterSpacing | −2–8 (hundredths of an em) | tracking for all text |
+| lineHeight | 1.2–1.9 | line spacing for body text |
+
+**Mechanism:** `themeToCssVars` emits one `--lk-*` variable per field that is set. links.css reads each variable with a fallback that equals today's value. Card styles express their own defaults as `--lk-card-*-d` variables, so a set field overrides every style uniformly.
