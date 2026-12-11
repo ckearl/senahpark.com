@@ -99,3 +99,14 @@ describe("SignInCard", () => {
 		await waitFor(() => expect(screen.getByText("check your inbox")).toBeInTheDocument());
 	});
 });
+
+describe("hydration", () => {
+	it("drag handles get the same accessibility ids on every render (server and browser agree)", async () => {
+		const { renderToString } = await import("react-dom/server");
+		const doc = seedDoc();
+		const ids = () => [...renderToString(<Studio initial={{ doc, rev: 1, live: doc }} />).matchAll(/aria-describedby="([^"]+)"/g)].map((m) => m[1]);
+		const first = ids();
+		expect(first.length).toBeGreaterThan(0);
+		expect(ids()).toEqual(first);
+	});
+});

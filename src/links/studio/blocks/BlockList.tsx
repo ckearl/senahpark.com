@@ -3,6 +3,7 @@
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { useId } from "react";
 import type { Block } from "../../schema";
 import { useStudio } from "../context";
 import { AddBlockMenu } from "./AddBlockMenu";
@@ -54,6 +55,8 @@ export function BlockList() {
 		useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
 		useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
 	);
+	// dnd-kit numbers its aria ids with a global counter, which differs between server and browser; useId agrees on both.
+	const dndId = useId();
 	const onDragEnd = (e: DragEndEvent) => {
 		if (!e.over || e.active.id === e.over.id) return;
 		const from = doc.blocks.findIndex((b) => b.id === e.active.id);
@@ -65,7 +68,7 @@ export function BlockList() {
 			<button type="button" className="st-row-item st-header-row" onClick={() => select({ kind: "header" })}>
 				<span aria-hidden="true">🌸</span> photo, name & bio
 			</button>
-			<DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+			<DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
 				<SortableContext items={doc.blocks.map((b) => b.id)} strategy={verticalListSortingStrategy}>
 					<ul className="st-blocklist" aria-label="your blocks">
 						{doc.blocks.map((b) => (
