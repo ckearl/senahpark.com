@@ -1,4 +1,3 @@
-import { after } from "next/server";
 import { bumpShortClick, getShort } from "@/links/server/db";
 import { nameProblem } from "@/links/short";
 
@@ -14,7 +13,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
 	try {
 		const url = await getShort(name);
 		if (!url) return go("/links");
-		after(() => bumpShortClick(name).catch((e) => console.error("[links] short click failed:", e)));
+		// awaited (a few ms): work left running after the reply can be dropped on serverless hosts
+		await bumpShortClick(name).catch((e) => console.error("[links] short click failed:", e));
 		return go(url);
 	} catch (e) {
 		console.error("[links] short link lookup failed:", e);

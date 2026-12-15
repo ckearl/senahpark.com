@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Link2 } from "lucide-react";
 import type { SaveStatus } from "./useAutosave";
 
 const STATUS: Record<SaveStatus, string> = {
@@ -41,7 +42,7 @@ export function TopBar(props: {
 	return (
 		<header className="st-top">
 			<div className="st-brand">
-				<span aria-hidden="true">✿</span> studio
+				<span aria-hidden="true">✿</span> <span className="st-brand-word">studio</span>
 				<span className="st-status" data-status={props.status} aria-live="polite">
 					{STATUS[props.status]}
 				</span>
@@ -53,8 +54,9 @@ export function TopBar(props: {
 				<button type="button" className="st-icon" aria-label="redo" disabled={!props.canRedo} onClick={props.onRedo}>
 					↷
 				</button>
-				<button type="button" className="st-btn st-btn--soft" onClick={props.onShortLinks}>
-					short links
+				<button type="button" className="st-btn st-btn--soft st-short-open" aria-label="short links" onClick={props.onShortLinks}>
+					<Link2 size={16} aria-hidden="true" />
+					<span className="st-top-label">short links</span>
 				</button>
 				<button type="button" className="st-btn st-btn--soft" aria-pressed={props.preview} onClick={props.onPreview}>
 					{props.preview ? "back to editing" : "preview"}

@@ -1439,3 +1439,55 @@
 	font-size: 12px;
 	font-weight: 600;
 }
+.st-short-open {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+@media (max-width: 720px) {
+	.st-short-open {
+		padding-inline: 10px;
+	}
+	.st-short-open .st-top-label {
+		display: none;
+	}
+}
+/* phones: the top bar has to fit undo, redo, short links, preview, publish and ⋯ */
+@media (max-width: 560px) {
+	.st-top {
+		padding: 10px 8px 10px 12px;
+		gap: 4px;
+	}
+	.st-brand {
+		flex: 1 1 auto;
+		min-width: 0;
+		gap: 4px;
+	}
+	.st-brand-word {
+		display: none;
+	}
+	.st-status {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.st-top-actions {
+		flex: none;
+		gap: 2px;
+	}
+	.st-top-actions > .st-btn {
+		padding-inline: 12px;
+	}
+	.st-top-actions .st-icon {
+		width: 30px;
+	}
+}
+.st-short-form {
+	grid-template-columns: minmax(0, 1fr);
+}
+.st-short-form .st-field input {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}

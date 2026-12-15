@@ -11,10 +11,6 @@ let signedIn = true;
 vi.mock("next/headers", () => ({
 	cookies: async () => ({ get: () => (signedIn ? { value: "ok" } : undefined), set: vi.fn(), delete: vi.fn() }),
 }));
-vi.mock("next/server", async (orig) => ({
-	...(await orig<typeof import("next/server")>()),
-	after: (fn: () => unknown) => void fn(),
-}));
 vi.mock("@/links/server/session", async (orig) => ({
 	...(await orig<typeof import("@/links/server/session")>()),
 	readSession: async (v?: string) => (v === "ok" ? { email: "senah@example.com" } : null),
@@ -113,6 +109,25 @@ describe("senahpark.com/{name}", () => {
 		expect(res.headers.get("location")).toBe("https://glossier.com/sale");
 		expect(res.headers.get("cache-control")).toBe("no-store");
 		expect(db.bumpShortClick).toHaveBeenCalledWith("spring-sale");
+	});
+
+	it("records the click before answering, so serverless hosts can't drop it", async () => {
+		vi.mocked(db.getShort).mockResolvedValue("https://glossier.com/sale");
+		let finish!: () => void;
+		vi.mocked(db.bumpShortClick).mockImplementationOnce(() => new Promise<void>((r) => (finish = r)));
+		let answered = false;
+		const p = visit("promo").then((r) => ((answered = true), r));
+		await new Promise((r) => setTimeout(r, 10));
+		expect(answered).toBe(false);
+		finish();
+		expect((await p).status).toBe(302);
+	});
+
+	it("still sends visitors on when counting fails", async () => {
+		vi.mocked(db.getShort).mockResolvedValue("https://glossier.com/sale");
+		vi.mocked(db.bumpShortClick).mockRejectedValueOnce(new Error("throttled"));
+		const res = await visit("promo");
+		expect(res.headers.get("location")).toBe("https://glossier.com/sale");
 	});
 
 	it("sends an unknown name to the links page", async () => {

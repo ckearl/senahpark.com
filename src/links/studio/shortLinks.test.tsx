@@ -47,6 +47,15 @@ beforeEach(() => {
 });
 
 describe("short links", () => {
+	it("the top-bar button has an icon so it can shrink to just the icon on a phone", async () => {
+		const doc = seedDoc();
+		render(<Studio initial={{ doc, rev: 1, live: doc }} />);
+		await act(async () => undefined);
+		const open = screen.getByRole("button", { name: "short links" });
+		expect(open.querySelector("svg")).not.toBeNull();
+		expect(open.querySelector(".st-top-label")).toHaveTextContent("short links");
+	});
+
 	it("lists her links with clicks", async () => {
 		const dialog = await open();
 		const list = within(dialog).getByRole("list", { name: "your short links" });
