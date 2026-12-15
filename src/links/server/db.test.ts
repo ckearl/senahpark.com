@@ -10,6 +10,7 @@ import {
 	PutCommand,
 	QueryCommand,
 	TransactWriteCommand,
+	UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { seedDoc } from "../seed";
 
@@ -97,5 +98,64 @@ describe("db", () => {
 			},
 		});
 		await expect(db.getTaps(["a", "b", "c"], ["2026-12-09", "2026-12-10"])).resolves.toEqual({ a: 5, b: 1, c: 0 });
+	});
+});
+
+describe("short links", () => {
+	const failed = () => new ConditionalCheckFailedException({ message: "no", $metadata: {} });
+
+	it("putShort without replace only creates new names", async () => {
+		ddb.on(PutCommand).resolves({});
+		await expect(db.putShort("a", "https://x.com", false)).resolves.toEqual({ ok: true });
+		const input = ddb.commandCalls(PutCommand)[0].args[0].input;
+		expect(input.Item).toMatchObject({ pk: "SHORT", sk: "a", url: "https://x.com", clicks: 0 });
+		expect(input.ConditionExpression).toContain("attribute_not_exists");
+	});
+
+	it("putShort reports where a taken name already goes", async () => {
+		ddb.on(PutCommand).rejects(failed());
+		ddb.on(GetCommand).resolves({ Item: { pk: "SHORT", sk: "a", url: "https://old.com" } });
+		await expect(db.putShort("a", "https://x.com", false)).resolves.toEqual({ ok: false, existing: "https://old.com" });
+	});
+
+	it("putShort with replace keeps clicks and createdAt", async () => {
+		ddb.on(UpdateCommand).resolves({});
+		await expect(db.putShort("a", "https://x.com", true)).resolves.toEqual({ ok: true });
+		const input = ddb.commandCalls(UpdateCommand)[0].args[0].input;
+		expect(input.Key).toEqual({ pk: "SHORT", sk: "a" });
+		expect(input.UpdateExpression).toContain("if_not_exists(clicks");
+		expect(input.UpdateExpression).toContain("if_not_exists(createdAt");
+	});
+
+	it("getShort returns the url or null", async () => {
+		ddb.on(GetCommand).resolvesOnce({ Item: { url: "https://x.com" } }).resolvesOnce({});
+		await expect(db.getShort("a")).resolves.toBe("https://x.com");
+		await expect(db.getShort("b")).resolves.toBeNull();
+	});
+
+	it("listShort lists newest first", async () => {
+		ddb.on(QueryCommand).resolves({
+			Items: [
+				{ sk: "old", url: "https://o.com", clicks: 2, updatedAt: "2026-12-01T00:00:00Z" },
+				{ sk: "new", url: "https://n.com", updatedAt: "2026-12-14T00:00:00Z" },
+			],
+		});
+		await expect(db.listShort()).resolves.toEqual([
+			{ name: "new", url: "https://n.com", clicks: 0, updatedAt: "2026-12-14T00:00:00Z" },
+			{ name: "old", url: "https://o.com", clicks: 2, updatedAt: "2026-12-01T00:00:00Z" },
+		]);
+		expect(ddb.commandCalls(QueryCommand)[0].args[0].input.ExpressionAttributeValues).toEqual({ ":pk": "SHORT" });
+	});
+
+	it("deleteShort deletes the item", async () => {
+		ddb.on(DeleteCommand).resolves({});
+		await db.deleteShort("a");
+		expect(ddb.commandCalls(DeleteCommand)[0].args[0].input.Key).toEqual({ pk: "SHORT", sk: "a" });
+	});
+
+	it("bumpShortClick only counts existing links and never throws for a missing one", async () => {
+		ddb.on(UpdateCommand).rejects(failed());
+		await expect(db.bumpShortClick("gone")).resolves.toBeUndefined();
+		expect(ddb.commandCalls(UpdateCommand)[0].args[0].input.ConditionExpression).toContain("attribute_exists");
 	});
 });

@@ -195,3 +195,86 @@ export async function getTaps(blockIds: string[], days: string[]): Promise<Recor
 	}
 	return out;
 }
+
+/* ── short links (senahpark.com/{name}) ─────────────────────── */
+
+const SHORT = "SHORT";
+const isConditionFailed = (e: unknown) => e instanceof ConditionalCheckFailedException || (e as Error)?.name === "ConditionalCheckFailedException";
+
+export type ShortLink = { name: string; url: string; clicks: number; updatedAt: string };
+
+export async function listShort(): Promise<ShortLink[]> {
+	const out: ShortLink[] = [];
+	let start: Record<string, unknown> | undefined;
+	do {
+		const res = await ddb().send(
+			new QueryCommand({
+				TableName: T(),
+				KeyConditionExpression: "pk = :pk",
+				ExpressionAttributeValues: { ":pk": SHORT },
+				ExclusiveStartKey: start,
+			}),
+		);
+		for (const i of res.Items ?? []) {
+			out.push({ name: String(i.sk), url: String(i.url), clicks: Number(i.clicks ?? 0), updatedAt: String(i.updatedAt ?? "") });
+		}
+		start = res.LastEvaluatedKey;
+	} while (start);
+	return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function getShort(name: string): Promise<string | null> {
+	const { Item } = await ddb().send(new GetCommand({ TableName: T(), Key: { pk: SHORT, sk: name } }));
+	return Item?.url ? String(Item.url) : null;
+}
+
+/** Without `replace`, only a new name is saved; a taken one comes back with where it already goes. */
+export async function putShort(name: string, url: string, replace: boolean): Promise<{ ok: true } | { ok: false; existing: string }> {
+	const now = new Date().toISOString();
+	if (replace) {
+		await ddb().send(
+			new UpdateCommand({
+				TableName: T(),
+				Key: { pk: SHORT, sk: name },
+				UpdateExpression: "SET #u = :url, updatedAt = :now, createdAt = if_not_exists(createdAt, :now), clicks = if_not_exists(clicks, :zero)",
+				ExpressionAttributeNames: { "#u": "url" },
+				ExpressionAttributeValues: { ":url": url, ":now": now, ":zero": 0 },
+			}),
+		);
+		return { ok: true };
+	}
+	try {
+		await ddb().send(
+			new PutCommand({
+				TableName: T(),
+				Item: { pk: SHORT, sk: name, url, clicks: 0, createdAt: now, updatedAt: now },
+				ConditionExpression: "attribute_not_exists(pk)",
+			}),
+		);
+		return { ok: true };
+	} catch (e) {
+		if (!isConditionFailed(e)) throw e;
+		return { ok: false, existing: (await getShort(name)) ?? "" };
+	}
+}
+
+export async function deleteShort(name: string): Promise<void> {
+	await ddb().send(new DeleteCommand({ TableName: T(), Key: { pk: SHORT, sk: name } }));
+}
+
+/** Counts a visit. A link deleted in the meantime is not recreated. */
+export async function bumpShortClick(name: string): Promise<void> {
+	try {
+		await ddb().send(
+			new UpdateCommand({
+				TableName: T(),
+				Key: { pk: SHORT, sk: name },
+				UpdateExpression: "ADD clicks :one",
+				ConditionExpression: "attribute_exists(pk)",
+				ExpressionAttributeValues: { ":one": 1 },
+			}),
+		);
+	} catch (e) {
+		if (!isConditionFailed(e)) throw e;
+	}
+}
