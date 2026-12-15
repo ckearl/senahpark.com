@@ -1,5 +1,7 @@
 /** Rules for senahpark.com/{name} short links, shared by the studio and the server. */
 
+export type ShortLink = { name: string; url: string; clicks: number; updatedAt: string };
+
 export const SITE = "https://senahpark.com";
 
 /** Real pages and public folders, plus names held for later pages. short.reserved.test.ts keeps this in step with src/app and public/. */

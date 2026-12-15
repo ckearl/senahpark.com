@@ -1,4 +1,5 @@
 import type { PageDoc } from "../schema";
+import type { ShortLink } from "../short";
 import type { SaveResult } from "./useAutosave";
 
 async function call(path: string, method = "GET", body?: unknown): Promise<Response> {
@@ -67,6 +68,22 @@ export const api = {
 	},
 	async unfurl(url: string): Promise<{ title?: string; imageUrl?: string }> {
 		return ok(await call("/api/links/unfurl", "POST", { url }));
+	},
+	async listShort(): Promise<{ links: ShortLink[] }> {
+		return ok(await call("/api/links/short"));
+	},
+	async saveShort(
+		name: string,
+		url: string,
+		replace: boolean,
+	): Promise<{ ok: true; name: string; url: string } | { ok: false; existing?: string; error?: string }> {
+		const res = await call("/api/links/short", "PUT", { name, url, replace });
+		if (res.ok) return ok(res);
+		const body = await res.json().catch(() => ({}));
+		return { ok: false, existing: body.existing, error: body.error ?? `request failed (${res.status})` };
+	},
+	async deleteShort(name: string): Promise<void> {
+		await ok(await call("/api/links/short", "DELETE", { name }));
 	},
 	async importImage(url: string): Promise<{ imageUrl?: string; title?: string }> {
 		return ok(await call("/api/links/import", "POST", { url }));

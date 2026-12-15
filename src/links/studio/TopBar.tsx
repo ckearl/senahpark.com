@@ -27,6 +27,7 @@ export function TopBar(props: {
 	onDiscard(): void;
 	onHistory(): void;
 	onSignOut(): void;
+	onShortLinks(): void;
 }) {
 	const [menu, setMenu] = useState(false);
 	const ref = useRef<HTMLDivElement>(null);
@@ -51,6 +52,9 @@ export function TopBar(props: {
 				</button>
 				<button type="button" className="st-icon" aria-label="redo" disabled={!props.canRedo} onClick={props.onRedo}>
 					↷
+				</button>
+				<button type="button" className="st-btn st-btn--soft" onClick={props.onShortLinks}>
+					short links
 				</button>
 				<button type="button" className="st-btn st-btn--soft" aria-pressed={props.preview} onClick={props.onPreview}>
 					{props.preview ? "back to editing" : "preview"}

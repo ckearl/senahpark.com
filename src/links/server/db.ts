@@ -11,6 +11,7 @@ import {
 	UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
 import { parseDoc, type PageDoc } from "../schema";
+import type { ShortLink } from "../short";
 import { env } from "./env";
 
 const PAGE = "PAGE#links";
@@ -198,10 +199,10 @@ export async function getTaps(blockIds: string[], days: string[]): Promise<Recor
 
 /* ── short links (senahpark.com/{name}) ─────────────────────── */
 
+export type { ShortLink };
 const SHORT = "SHORT";
 const isConditionFailed = (e: unknown) => e instanceof ConditionalCheckFailedException || (e as Error)?.name === "ConditionalCheckFailedException";
 
-export type ShortLink = { name: string; url: string; clicks: number; updatedAt: string };
 
 export async function listShort(): Promise<ShortLink[]> {
 	const out: ShortLink[] = [];

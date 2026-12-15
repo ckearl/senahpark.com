@@ -1301,3 +1301,115 @@
 	color: var(--st-ink);
 	font-variant-numeric: tabular-nums;
 }
+/* ── short links ────────────────────────────────────────────── */
+.st-short {
+	width: min(460px, 100%);
+	text-align: left;
+}
+.st-short h2 {
+	text-align: center;
+	margin-bottom: 14px;
+}
+.st-short-form {
+	display: grid;
+	gap: 10px;
+	margin-bottom: 16px;
+}
+.st-short-form .st-row {
+	justify-content: flex-end;
+}
+.st-short-name {
+	flex-direction: row !important;
+	align-items: center;
+	gap: 0 !important;
+	border: 1.5px solid var(--st-line);
+	border-radius: 12px;
+	background: #fff;
+	padding-left: 12px;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.st-short-name:focus-within {
+	border-color: var(--st-pink);
+	box-shadow: 0 0 0 3px var(--st-pink-soft);
+}
+.st-short-name > span:first-child {
+	font-size: 15px;
+	font-weight: 400;
+	letter-spacing: 0;
+	color: var(--st-muted);
+}
+.st-short-name input,
+.st-short-name input:focus {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	box-shadow: none;
+	padding-left: 0;
+}
+.st-short-taken,
+.st-short-confirm {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 14px;
+}
+.st-short-taken > span {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.st-short-list {
+	list-style: none;
+	margin: 0 0 12px;
+	padding: 0;
+}
+.st-short-list li {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 6px 4px;
+	border-bottom: 1px solid var(--st-line);
+	border-radius: 10px;
+}
+.st-short-list li[data-selected] {
+	background: var(--st-pink-soft);
+}
+.st-short-pick {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+	text-align: left;
+	border: 0;
+	background: none;
+	font: inherit;
+	color: var(--st-ink);
+	cursor: pointer;
+	padding: 2px 4px;
+}
+.st-short-pick b,
+.st-short-pick span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.st-short-pick span,
+.st-short-clicks {
+	font-size: 12px;
+	color: var(--st-muted);
+}
+.st-short-clicks {
+	white-space: nowrap;
+	margin-right: 4px;
+}
+.st-short-list a.st-icon {
+	display: inline-grid;
+	place-items: center;
+	text-decoration: none;
+	color: var(--st-ink);
+}
+.st-short > .st-link {
+	display: block;
+	margin: 0 auto;
+}
