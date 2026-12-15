@@ -1413,3 +1413,29 @@
 	display: block;
 	margin: 0 auto;
 }
+.st-short-qr {
+	position: relative;
+	margin-bottom: 12px;
+}
+.st-short-qr > .st-icon {
+	position: absolute;
+	top: 0;
+	left: 0;
+}
+.st-qr {
+	display: grid;
+	justify-items: center;
+	gap: 10px;
+}
+.st-qr svg {
+	width: min(240px, 70vw);
+	height: auto;
+	border-radius: 16px;
+}
+.st-qr b {
+	font-size: 14px;
+}
+.st-short-qr-btn {
+	font-size: 12px;
+	font-weight: 600;
+}

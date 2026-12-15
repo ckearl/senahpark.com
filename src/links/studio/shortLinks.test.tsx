@@ -130,4 +130,15 @@ describe("short links", () => {
 		await act(async () => void fireEvent.click(btn("yes")));
 		expect(api.deleteShort).toHaveBeenCalledWith("promo");
 	});
+
+	it("shows a qr code for a link, in her colors, ready to download", async () => {
+		await open();
+		fireEvent.click(btn("qr promo"));
+		const qr = screen.getByRole("img", { name: "qr senahpark.com/promo" });
+		expect(qr.tagName.toLowerCase()).toBe("svg");
+		expect(qr.querySelector("[data-flower]")).not.toBeNull();
+		expect(btn("download")).toBeEnabled();
+		fireEvent.click(btn("back"));
+		expect(screen.getByLabelText("goes to")).toBeInTheDocument();
+	});
 });
