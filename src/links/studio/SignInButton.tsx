@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "./api";
@@ -17,9 +18,9 @@ export function SignInButton({ token }: { token: string }) {
 				{state === "expired" ? (
 					<>
 						<h1>that link expired — want a new one?</h1>
-						<a className="st-btn st-btn--primary" href="/links/studio" style={{ textDecoration: "none" }}>
+						<Link className="st-btn st-btn--primary" href="/links/studio" style={{ textDecoration: "none" }}>
 							send a new link
-						</a>
+						</Link>
 					</>
 				) : (
 					<>
