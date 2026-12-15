@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import { useEscape } from "./useEscape";
 
 const fmt = (iso: string) =>
 	new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(/\s?([AP]M)/, (m) => m.toLowerCase());
 
 export function HistoryDialog({ onRestore, onClose }: { onRestore(at: string): Promise<void>; onClose(): void }) {
+	useEscape(onClose);
 	const [items, setItems] = useState<{ at: string }[] | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
 	useEffect(() => {

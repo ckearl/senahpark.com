@@ -63,6 +63,31 @@ describe("Studio", () => {
 		expect(screen.getByRole("button", { name: /^publish/i }).getAttribute("data-dirty")).toBeNull();
 	});
 
+	it("Escape closes the discard, history and published windows", async () => {
+		const doc = seedDoc();
+		const live = { ...seedDoc(), meta: { title: "old", description: "" } };
+		api.publish.mockResolvedValue({ ok: true, rev: 2, publishedAt: "now" });
+		render(<Studio initial={{ doc, rev: 1, live }} />);
+		const esc = () => fireEvent.keyDown(document, { key: "Escape" });
+
+		fireEvent.click(screen.getByRole("button", { name: /more/i }));
+		fireEvent.click(screen.getByRole("menuitem", { name: /discard changes/i }));
+		expect(screen.getByRole("dialog", { name: "discard changes" })).toBeInTheDocument();
+		esc();
+		expect(screen.queryByRole("dialog", { name: "discard changes" })).toBeNull();
+
+		fireEvent.click(screen.getByRole("button", { name: /more/i }));
+		await act(async () => void fireEvent.click(screen.getByRole("menuitem", { name: /history/i })));
+		expect(screen.getByRole("dialog", { name: "history" })).toBeInTheDocument();
+		esc();
+		expect(screen.queryByRole("dialog", { name: "history" })).toBeNull();
+
+		await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^publish/i })));
+		expect(screen.getByRole("dialog", { name: "published" })).toBeInTheDocument();
+		esc();
+		expect(screen.queryByRole("dialog", { name: "published" })).toBeNull();
+	});
+
 	it("conflict banner appears on 409 and reload fetches draft", async () => {
 		vi.useFakeTimers();
 		try {

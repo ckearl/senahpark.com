@@ -5,6 +5,7 @@ import { cleanName, finalName, nameProblem, normalizeUrl, shortUrl, suggestName,
 import { api } from "./api";
 import { useStudio } from "./context";
 import { QrCode } from "./QrCode";
+import { useEscape } from "./useEscape";
 
 const host = (url: string) => {
 	try {
@@ -16,6 +17,7 @@ const host = (url: string) => {
 
 export function ShortLinksDialog({ onClose }: { onClose(): void }) {
 	const { notify, doc } = useStudio();
+	useEscape(onClose);
 	const [qrFor, setQrFor] = useState<string | null>(null);
 	const [links, setLinks] = useState<ShortLink[] | null>(null);
 	const [url, setUrl] = useState("");

@@ -132,6 +132,12 @@ describe("short links", () => {
 		expect(name()).toHaveValue("mine");
 	});
 
+	it("Escape closes the window", async () => {
+		await open();
+		fireEvent.keyDown(document, { key: "Escape" });
+		expect(screen.queryByRole("dialog", { name: "short links" })).toBeNull();
+	});
+
 	it("deletes only after yes", async () => {
 		await open();
 		fireEvent.click(btn("delete promo"));

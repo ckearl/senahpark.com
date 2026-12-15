@@ -18,6 +18,7 @@ import { initStudio, studioReducer, type Action } from "./store";
 import { StyleTab } from "./style/StyleTab";
 import { TopBar } from "./TopBar";
 import { useAutosave } from "./useAutosave";
+import { useEscape } from "./useEscape";
 import "./studio.css";
 
 type Tab = "links" | "stickers" | "style";
@@ -60,6 +61,9 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 	const wide = useIsWide();
 	const pageRef = useRef<HTMLDivElement>(null);
 	const pageEl = useCallback(() => pageRef.current, []);
+
+	useEscape(() => setConfirmDiscard(false), confirmDiscard);
+	useEscape(() => setPublished(false), published);
 
 	const autosave = useAutosave(doc, base.rev, api.putDraft, { paused: publishing, resetKey: base.key, resetDoc: base.doc });
 	const conflict = autosave.status === "conflict" || publishConflict;
