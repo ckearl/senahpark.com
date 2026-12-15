@@ -8,6 +8,8 @@ frontend:
       commands:
         # Amplify gives env vars to the build only; the links studio's server code reads them at runtime from .env.production.
         - env | grep -E '^LINKS_' >> .env.production || true
+        # A new page must never silently take over one of her short links.
+        - npx vitest run src/links/short.reserved.test.ts
         - npm run build
   artifacts:
     baseDirectory: .next
