@@ -181,4 +181,12 @@ describe("short links", () => {
 		expect(calls[0]).toMatchObject({ ExpressionAttributeValues: { ":pk": "DOWNLOAD" }, ScanIndexForward: false });
 		expect(calls[1].ExclusiveStartKey).toEqual({ pk: "DOWNLOAD", sk: "x" });
 	});
+
+	it("listDownloads stops at the newest DOWNLOADS_SHOWN", async () => {
+		const rows = Array.from({ length: db.DOWNLOADS_SHOWN }, () => ({ at: "2026-12-15", name: "", source: "Other", file: "PDF" }));
+		ddb.on(QueryCommand).resolves({ Items: rows, LastEvaluatedKey: { pk: "DOWNLOAD", sk: "more" } });
+		await expect(db.listDownloads()).resolves.toHaveLength(db.DOWNLOADS_SHOWN);
+		expect(ddb.commandCalls(QueryCommand)).toHaveLength(1);
+		expect(ddb.commandCalls(QueryCommand)[0].args[0].input.Limit).toBe(db.DOWNLOADS_SHOWN);
+	});
 });

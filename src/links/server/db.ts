@@ -153,14 +153,15 @@ export async function takeToken(hash: string): Promise<{ email: string; expiresA
 	return { email: String(Attributes.email), expiresAt: Number(Attributes.expiresAt) };
 }
 
-export async function bumpRate(email: string, hourKey: string): Promise<number> {
+/** Counts one more request for `who` in the `window` (e.g. an hour or day key); the row expires after `ttlSeconds`. */
+export async function bumpRate(who: string, window: string, ttlSeconds = 2 * 3600): Promise<number> {
 	const { Attributes } = await ddb().send(
 		new UpdateCommand({
 			TableName: T(),
-			Key: { pk: `RATE#${email}`, sk: hourKey },
+			Key: { pk: `RATE#${who}`, sk: window },
 			UpdateExpression: "ADD #c :one SET expiresAt = :exp",
 			ExpressionAttributeNames: { "#c": "count" },
-			ExpressionAttributeValues: { ":one": 1, ":exp": Math.floor(Date.now() / 1000) + 2 * 3600 },
+			ExpressionAttributeValues: { ":one": 1, ":exp": Math.floor(Date.now() / 1000) + ttlSeconds },
 			ReturnValues: "UPDATED_NEW",
 		}),
 	);
@@ -294,7 +295,10 @@ export async function recordDownload(d: DownloadRecord): Promise<void> {
 	);
 }
 
-/** Newest first. */
+/** The studio shows at most this many, newest first. */
+export const DOWNLOADS_SHOWN = 10_000;
+
+/** Newest first, up to DOWNLOADS_SHOWN. */
 export async function listDownloads(): Promise<Download[]> {
 	const out: Download[] = [];
 	let start: Record<string, unknown> | undefined;
@@ -306,12 +310,13 @@ export async function listDownloads(): Promise<Download[]> {
 				ExpressionAttributeValues: { ":pk": DOWNLOAD },
 				ScanIndexForward: false,
 				ExclusiveStartKey: start,
+				Limit: DOWNLOADS_SHOWN - out.length,
 			}),
 		);
 		for (const i of res.Items ?? []) {
 			out.push({ at: String(i.at), name: String(i.name ?? ""), source: String(i.source ?? ""), file: String(i.file ?? "") });
 		}
 		start = res.LastEvaluatedKey;
-	} while (start);
+	} while (start && out.length < DOWNLOADS_SHOWN);
 	return out;
 }

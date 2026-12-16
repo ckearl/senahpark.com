@@ -15,7 +15,7 @@ vi.mock("@/links/server/session", async (orig) => ({
 	...(await orig<typeof import("@/links/server/session")>()),
 	readSession: async (v?: string) => (v === "ok" ? { email: "senah@example.com" } : null),
 }));
-vi.mock("@/links/server/db", () => ({ recordDownload: vi.fn(), listDownloads: vi.fn() }));
+vi.mock("@/links/server/db", () => ({ recordDownload: vi.fn(), listDownloads: vi.fn(), bumpRate: vi.fn() }));
 
 const db = await import("@/links/server/db");
 const recordRoute = await import("./route");
@@ -34,6 +34,7 @@ beforeEach(() => {
 	signedIn = true;
 	vi.mocked(db.recordDownload).mockReset().mockResolvedValue(undefined);
 	vi.mocked(db.listDownloads).mockReset();
+	vi.mocked(db.bumpRate).mockReset().mockResolvedValue(1);
 });
 
 describe("POST /api/cross-stitch/download", () => {
@@ -50,6 +51,22 @@ describe("POST /api/cross-stitch/download", () => {
 		expect((await post("{not json")).status).toBe(400);
 		expect((await post({ source: "Myspace", file: "PDF" })).status).toBe(400);
 		expect(db.recordDownload).not.toHaveBeenCalled();
+	});
+
+	it("stops recording past 20 an hour from one client or 5000 a day in all", async () => {
+		const body = { source: "TikTok", file: "PDF" };
+		const counts = (mine: number, everyone: number) =>
+			vi.mocked(db.bumpRate).mockImplementation(async (who) => (who === "DL" ? everyone : mine));
+
+		counts(20, 5000);
+		expect((await post(body, { "x-forwarded-for": "203.0.113.9, 10.0.0.1" })).status).toBe(204);
+		expect(vi.mocked(db.bumpRate).mock.calls.map((c) => c[0])).toEqual(["DL#203.0.113.9", "DL"]);
+
+		counts(21, 1);
+		expect((await post(body)).status).toBe(429);
+		counts(1, 5001);
+		expect((await post(body)).status).toBe(429);
+		expect(db.recordDownload).toHaveBeenCalledTimes(1);
 	});
 });
 
