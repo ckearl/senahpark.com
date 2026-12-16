@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 
 // Card definitions with colors only - sizes will be randomized
 const baseCards = [
@@ -26,6 +26,18 @@ const sizeVariations = [
 	{ widthMultiplier: 1.5, heightMultiplier: 1.5 }, // medium square
 ];
 
+function makeCards(random: () => number) {
+	return Array.from({ length: 200 }, (_, i) => {
+		const baseCard = baseCards[i % baseCards.length];
+		const randomSize = sizeVariations[Math.floor(random() * sizeVariations.length)];
+		return {
+			...baseCard,
+			...randomSize,
+			uniqueId: `${baseCard.id}-${i}`,
+		};
+	});
+}
+
 export default function CreativePage() {
 	const [selectedCard, setSelectedCard] = useState<
 		(typeof baseCards)[0] | null
@@ -34,19 +46,10 @@ export default function CreativePage() {
 	const animationRef = useRef<number>(undefined);
 	const gridRef = useRef<HTMLDivElement>(null);
 
-	// Generate enough cards to fill viewport + extra for seamless loop
-	const cards = useMemo(() => {
-		return Array.from({ length: 200 }, (_, i) => {
-			const baseCard = baseCards[i % baseCards.length];
-			const randomSize =
-				sizeVariations[Math.floor(Math.random() * sizeVariations.length)];
-			return {
-				...baseCard,
-				...randomSize,
-				uniqueId: `${baseCard.id}-${i}`,
-			};
-		});
-	}, []);
+	// Generate enough cards to fill viewport + extra for seamless loop.
+	// Plain squares on the server; sizes are shuffled after mount so hydration matches.
+	const [cards, setCards] = useState(() => makeCards(() => 0));
+	useEffect(() => setCards(makeCards(Math.random)), []);
 
 	useEffect(() => {
 		let offset = -window.innerWidth;
