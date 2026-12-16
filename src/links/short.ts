@@ -17,6 +17,8 @@ export const RESERVED: ReadonlySet<string> = new Set([
 	"shop",
 	"blog",
 	"studio",
+	"cross-stitch",
+	"creative",
 ]);
 
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;

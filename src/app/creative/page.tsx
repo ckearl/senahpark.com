@@ -30,8 +30,8 @@ export default function CreativePage() {
 	const [selectedCard, setSelectedCard] = useState<
 		(typeof baseCards)[0] | null
 	>(null);
-	const [translateX, setTranslateX] = useState(-window.innerWidth);
-	const animationRef = useRef<number>();
+	const [translateX, setTranslateX] = useState(0);
+	const animationRef = useRef<number>(undefined);
 	const gridRef = useRef<HTMLDivElement>(null);
 
 	// Generate enough cards to fill viewport + extra for seamless loop
