@@ -158,4 +158,27 @@ describe("short links", () => {
 		await expect(db.bumpShortClick("gone")).resolves.toBeUndefined();
 		expect(ddb.commandCalls(UpdateCommand)[0].args[0].input.ConditionExpression).toContain("attribute_exists");
 	});
+
+	it("recordDownload writes one row keyed by time, so the list comes back in order", async () => {
+		ddb.on(PutCommand).resolves({});
+		await db.recordDownload({ name: "Maya", source: "TikTok", file: "PDF" });
+		const { Item } = ddb.commandCalls(PutCommand)[0].args[0].input;
+		expect(Item).toMatchObject({ pk: "DOWNLOAD", name: "Maya", source: "TikTok", file: "PDF" });
+		expect(Item?.sk).toMatch(new RegExp(`^${Item?.at}#[0-9a-f]{8}$`));
+	});
+
+	it("listDownloads pages through newest first", async () => {
+		const row = (at: string) => ({ pk: "DOWNLOAD", sk: `${at}#abcd1234`, at, name: "", source: "Other", file: "Both" });
+		ddb
+			.on(QueryCommand)
+			.resolvesOnce({ Items: [row("2026-12-15")], LastEvaluatedKey: { pk: "DOWNLOAD", sk: "x" } })
+			.resolvesOnce({ Items: [row("2026-12-14")] });
+		await expect(db.listDownloads()).resolves.toEqual([
+			{ at: "2026-12-15", name: "", source: "Other", file: "Both" },
+			{ at: "2026-12-14", name: "", source: "Other", file: "Both" },
+		]);
+		const calls = ddb.commandCalls(QueryCommand).map((c) => c.args[0].input);
+		expect(calls[0]).toMatchObject({ ExpressionAttributeValues: { ":pk": "DOWNLOAD" }, ScanIndexForward: false });
+		expect(calls[1].ExclusiveStartKey).toEqual({ pk: "DOWNLOAD", sk: "x" });
+	});
 });

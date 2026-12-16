@@ -10,6 +10,8 @@ import {
 	TransactWriteCommand,
 	UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { randomUUID } from "node:crypto";
+import type { Download, DownloadRecord } from "@/app/cross-stitch/downloads";
 import { parseDoc, type PageDoc } from "../schema";
 import type { ShortLink } from "../short";
 import { env } from "./env";
@@ -278,4 +280,38 @@ export async function bumpShortClick(name: string): Promise<void> {
 	} catch (e) {
 		if (!isConditionFailed(e)) throw e;
 	}
+}
+
+/* ── cross-stitch downloads ─────────────────────────────────── */
+
+const DOWNLOAD = "DOWNLOAD";
+
+/** One row per download. The sort key leads with the time so a query comes back in order. */
+export async function recordDownload(d: DownloadRecord): Promise<void> {
+	const at = new Date().toISOString();
+	await ddb().send(
+		new PutCommand({ TableName: T(), Item: { pk: DOWNLOAD, sk: `${at}#${randomUUID().slice(0, 8)}`, at, ...d } }),
+	);
+}
+
+/** Newest first. */
+export async function listDownloads(): Promise<Download[]> {
+	const out: Download[] = [];
+	let start: Record<string, unknown> | undefined;
+	do {
+		const res = await ddb().send(
+			new QueryCommand({
+				TableName: T(),
+				KeyConditionExpression: "pk = :pk",
+				ExpressionAttributeValues: { ":pk": DOWNLOAD },
+				ScanIndexForward: false,
+				ExclusiveStartKey: start,
+			}),
+		);
+		for (const i of res.Items ?? []) {
+			out.push({ at: String(i.at), name: String(i.name ?? ""), source: String(i.source ?? ""), file: String(i.file ?? "") });
+		}
+		start = res.LastEvaluatedKey;
+	} while (start);
+	return out;
 }

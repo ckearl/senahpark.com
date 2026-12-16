@@ -4,15 +4,14 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type Rea
 import Image from "next/image";
 import Link from "next/link";
 import { JournalPreview } from "./JournalPreview";
+import { FILE_LABELS, NAME_MAX, SOURCES, type DownloadRecord } from "./downloads";
 import { isLetter } from "./letters";
-import { FILES, SHEET_URL } from "./settings";
+import { FILES } from "./settings";
 
 type FileChoice = keyof typeof FILES;
 
 const TUTORIAL_URL = "https://www.tiktok.com/@senahpomaikai/video/7718882769606069518";
-const SOURCES = ["TikTok", "Instagram", "Pinterest", "A friend", "Other"];
 const BUTTON_TEXT = { pdf: "Download PDF", excel: "Download Excel", both: "Download both (.zip)" };
-const SHEET_LABEL = { pdf: "PDF", excel: "Excel", both: "Both" };
 const DONE_TEXT = {
 	pdf: "Your PDF is downloading. Happy stitching!",
 	excel: "Your Excel file is downloading. Happy stitching!",
@@ -37,9 +36,14 @@ function download(href: string) {
 	a.remove();
 }
 
-function record(data: { file: string; source: string; name: string }) {
-	if (!SHEET_URL) return;
-	fetch(SHEET_URL, { method: "POST", mode: "no-cors", keepalive: true, body: new URLSearchParams(data) }).catch(() => {});
+/** Best-effort: the download never waits on it. Shows up in the links studio under "downloads". */
+function record(data: DownloadRecord) {
+	fetch("/api/cross-stitch/download", {
+		method: "POST",
+		keepalive: true,
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify(data),
+	}).catch(() => {});
 }
 
 function WatchLink({ children }: { children: ReactNode }) {
@@ -93,7 +97,7 @@ export function CrossStitchPage() {
 		if (!file || !source) return;
 
 		download(FILES[file]);
-		record({ file: SHEET_LABEL[file], source, name });
+		record({ file: FILE_LABELS[file], source, name });
 		setSent({ file, name });
 		setDone(true);
 	}
@@ -176,7 +180,7 @@ export function CrossStitchPage() {
 							<label className="cs-lab" htmlFor="first-name">
 								First name <span>(optional)</span>
 							</label>
-							<input className="cs-input" id="first-name" name="first-name" type="text" autoComplete="given-name" maxLength={40} onChange={onName} />
+							<input className="cs-input" id="first-name" name="first-name" type="text" autoComplete="given-name" maxLength={NAME_MAX} onChange={onName} />
 						</div>
 
 						<button className="cs-btn" type="submit">

@@ -1452,7 +1452,60 @@
 		display: none;
 	}
 }
-/* phones: the top bar has to fit undo, redo, short links, preview, publish and ⋯ */
+/* ── downloads ──────────────────────────────────────────────── */
+.st-downloads {
+	width: min(560px, 100%);
+}
+.st-downloads-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	margin: 8px 0 12px;
+}
+.st-downloads-head b {
+	font-size: 22px;
+	font-variant-numeric: tabular-nums;
+}
+.st-downloads-scroll {
+	max-height: 50dvh;
+	overflow: auto;
+	margin-bottom: 12px;
+	border: 1px solid var(--st-line);
+	border-radius: 12px;
+}
+.st-downloads-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 14px;
+	text-align: left;
+}
+.st-downloads-table th {
+	position: sticky;
+	top: 0;
+	background: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--st-muted);
+}
+.st-downloads-table th,
+.st-downloads-table td {
+	padding: 8px 10px;
+	border-bottom: 1px solid var(--st-line);
+	white-space: nowrap;
+}
+.st-downloads-table tr:last-child td {
+	border-bottom: 0;
+}
+.st-downloads-table td:nth-child(2) {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+.st-downloads > .st-link {
+	display: block;
+	margin: 0 auto;
+}
+/* phones: the top bar has to fit undo, redo, short links, downloads, preview, publish and ⋯ */
 @media (max-width: 560px) {
 	.st-top {
 		padding: 10px 8px 10px 12px;
@@ -1478,6 +1531,9 @@
 	}
 	.st-top-actions > .st-btn {
 		padding-inline: 12px;
+	}
+	.st-top-actions > .st-short-open {
+		padding-inline: 7px;
 	}
 	.st-top-actions .st-icon {
 		width: 30px;

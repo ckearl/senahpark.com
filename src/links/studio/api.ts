@@ -1,4 +1,5 @@
 import type { PageDoc } from "../schema";
+import type { Download } from "@/app/cross-stitch/downloads";
 import type { ShortLink } from "../short";
 import type { SaveResult } from "./useAutosave";
 
@@ -68,6 +69,9 @@ export const api = {
 	},
 	async unfurl(url: string): Promise<{ title?: string; imageUrl?: string }> {
 		return ok(await call("/api/links/unfurl", "POST", { url }));
+	},
+	async listDownloads(): Promise<{ downloads: Download[] }> {
+		return ok(await call("/api/links/downloads"));
 	},
 	async listShort(): Promise<{ links: ShortLink[] }> {
 		return ok(await call("/api/links/short"));

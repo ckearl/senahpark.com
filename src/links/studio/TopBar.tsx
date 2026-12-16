@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Link2 } from "lucide-react";
+import { Download, Link2 } from "lucide-react";
 import type { SaveStatus } from "./useAutosave";
 
 const STATUS: Record<SaveStatus, string> = {
@@ -29,6 +29,7 @@ export function TopBar(props: {
 	onHistory(): void;
 	onSignOut(): void;
 	onShortLinks(): void;
+	onDownloads(): void;
 }) {
 	const [menu, setMenu] = useState(false);
 	const ref = useRef<HTMLDivElement>(null);
@@ -57,6 +58,10 @@ export function TopBar(props: {
 				<button type="button" className="st-btn st-btn--soft st-short-open" aria-label="short links" onClick={props.onShortLinks}>
 					<Link2 size={16} aria-hidden="true" />
 					<span className="st-top-label">short links</span>
+				</button>
+				<button type="button" className="st-btn st-btn--soft st-short-open" aria-label="downloads" onClick={props.onDownloads}>
+					<Download size={16} aria-hidden="true" />
+					<span className="st-top-label">downloads</span>
 				</button>
 				<button type="button" className="st-btn st-btn--soft" aria-pressed={props.preview} onClick={props.onPreview}>
 					{props.preview ? "back to editing" : "preview"}

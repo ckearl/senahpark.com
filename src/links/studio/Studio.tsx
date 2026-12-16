@@ -11,6 +11,7 @@ import { StudioContext, type StudioCtx } from "./context";
 import { deepEqual } from "./deepEqual";
 import { HistoryDialog } from "./HistoryDialog";
 import { Inspector } from "./Inspector";
+import { DownloadsDialog } from "./DownloadsDialog";
 import { ShortLinksDialog } from "./ShortLinksDialog";
 import { StickerHandles } from "./stickers/StickerHandles";
 import { StickerTray } from "./stickers/StickerTray";
@@ -54,6 +55,7 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 	const [confirmDiscard, setConfirmDiscard] = useState(false);
 	const [historyOpen, setHistoryOpen] = useState(false);
 	const [shortOpen, setShortOpen] = useState(false);
+	const [downloadsOpen, setDownloadsOpen] = useState(false);
 	const [published, setPublished] = useState(false);
 	const [toast, setToast] = useState<{ msg: string; n: number; action?: { label: string; ariaLabel?: string; run(): void } } | null>(null);
 	const [taps, setTaps] = useState<Record<string, number>>({});
@@ -207,6 +209,7 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 					onDiscard={() => setConfirmDiscard(true)}
 					onHistory={() => setHistoryOpen(true)}
 					onShortLinks={() => setShortOpen(true)}
+					onDownloads={() => setDownloadsOpen(true)}
 					onSignOut={async () => {
 						await api.signOut();
 						window.location.reload();
@@ -282,6 +285,7 @@ export function Studio({ initial }: { initial: { doc: PageDoc; rev: number; live
 				) : null}
 
 				{shortOpen ? <ShortLinksDialog onClose={() => setShortOpen(false)} /> : null}
+				{downloadsOpen ? <DownloadsDialog onClose={() => setDownloadsOpen(false)} /> : null}
 
 				{historyOpen ? <HistoryDialog onRestore={restore} onClose={() => setHistoryOpen(false)} /> : null}
 

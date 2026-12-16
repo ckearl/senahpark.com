@@ -6,9 +6,6 @@ import userEvent from "@testing-library/user-event";
 
 vi.mock("next/font/google", () => ({ Figtree: () => ({ variable: "figtree" }), Gabarito: () => ({ variable: "gabarito" }) }));
 
-// a stand-in link, so running the tests never adds rows to the real sheet
-vi.mock("./settings", async (original) => ({ ...(await original<typeof import("./settings")>()), SHEET_URL: "https://sheet.example/exec" }));
-
 const { default: CrossStitchRoute, metadata } = await import("./page");
 const { FILES } = await import("./settings");
 
@@ -61,8 +58,9 @@ describe("/cross-stitch page", () => {
 
 		expect(downloads).toEqual([{ href: FILES[file], name: FILES[file].split("/").pop() }]);
 		const [url, request] = fetchMock.mock.calls[0];
-		expect(url).toBe("https://sheet.example/exec");
-		expect(Object.fromEntries(request.body)).toEqual({ file: recorded, source: "TikTok", name: "Maya" });
+		expect(url).toBe("/api/cross-stitch/download");
+		expect(request).toMatchObject({ method: "POST", keepalive: true, headers: { "content-type": "application/json" } });
+		expect(JSON.parse(request.body)).toEqual({ file: recorded, source: "TikTok", name: "Maya" });
 		expect(screen.getByRole("heading", { name: "Thank you, Maya!" })).toHaveFocus();
 		expect(screen.getByRole("link", { name: "Tap here to try again" })).toHaveAttribute("href", FILES[file]);
 
