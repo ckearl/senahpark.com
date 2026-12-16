@@ -1,0 +1,370 @@
+/* ── Cross-stitch page ──────────────────────────────────────
+   Every rule sits under .cs-root or a cs- class, to stay out of the other pages' way. */
+
+.cs-root {
+	--cs-bg: #eff0f1;
+	--cs-ink: #2b2d31;
+	--cs-muted: #54575d;
+	--cs-line: #7b7f87;
+	--cs-tint: #d3deea;
+	--cs-band: #b7c7d9;
+	--cs-red: #8a1735;
+	--cs-err: #9c1c14;
+	--cs-font: var(--font-figtree), system-ui, sans-serif;
+	--cs-font-display: var(--font-gabarito), system-ui, sans-serif;
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	background: var(--cs-bg);
+	color: var(--cs-ink);
+	font: 16px/1.5 var(--cs-font);
+	-webkit-font-smoothing: auto;
+	-moz-osx-font-smoothing: auto;
+}
+/* the page color when you scroll past either end; only while this page is showing */
+body:has(> .cs-root) {
+	background: #eff0f1;
+}
+.cs-root *,
+.cs-root *::before,
+.cs-root *::after {
+	box-sizing: border-box;
+}
+.cs-root [hidden] {
+	display: none !important;
+}
+
+/* ── elements (:where keeps these weaker than the cs- classes) ── */
+:where(.cs-root) :is(h1, h2, p, fieldset) {
+	margin: 0;
+}
+:where(.cs-root) :is(h1, h2) {
+	font-family: var(--cs-font-display);
+	font-weight: 700;
+}
+:where(.cs-root) h1 {
+	font-size: clamp(34px, 4vw, 48px);
+	line-height: 1.05;
+	text-wrap: balance;
+}
+:where(.cs-root) h2 {
+	font-size: clamp(26px, 3vw, 34px);
+	line-height: 1.1;
+}
+:where(.cs-root) a {
+	color: var(--cs-ink);
+	text-decoration: underline;
+}
+:where(.cs-root) :focus-visible {
+	outline: 3px solid var(--cs-red);
+	outline-offset: 2px;
+}
+.cs-root h1:focus {
+	outline: 0;
+}
+:where(.cs-root) fieldset {
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+:where(.cs-root) legend {
+	margin-bottom: 10px;
+	padding: 0;
+	font-weight: 600;
+}
+
+/* ── header ── */
+:where(.cs-root) > header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+	padding: 12px clamp(20px, 4vw, 56px);
+}
+.cs-name {
+	padding: 8px 0;
+	font-family: var(--cs-font-display);
+	font-size: 20px;
+	font-weight: 700;
+	white-space: nowrap;
+	text-decoration: none;
+}
+:where(.cs-root) nav {
+	display: flex;
+	gap: 4px;
+	margin-right: -10px;
+}
+:where(.cs-root) nav a {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+}
+:where(.cs-root) nav img {
+	display: block;
+	width: 24px;
+	height: 24px;
+}
+
+/* ── photo and form ── */
+:where(.cs-root) > main {
+	flex: 1 0 auto;
+	display: flex;
+	flex-wrap: wrap;
+}
+.cs-photo,
+.cs-side {
+	flex: 1 1 340px;
+	min-width: 0;
+}
+.cs-photo {
+	position: relative;
+	min-height: 400px;
+	background: #c9c7c6;
+}
+.cs-photo img {
+	object-fit: cover;
+	object-position: 50% 80%;
+}
+.cs-side {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding: clamp(28px, 5vw, 72px) clamp(20px, 4vw, 56px);
+}
+.cs-col {
+	width: 100%;
+	max-width: 500px;
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+}
+.cs-top {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+.cs-top p,
+.cs-tip p {
+	font-size: 17px;
+}
+.cs-watch {
+	align-self: flex-start;
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	font-weight: 600;
+	text-underline-offset: 3px;
+}
+.cs-watch svg {
+	flex: none;
+	width: 32px;
+	height: 32px;
+}
+.cs-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.cs-row input {
+	flex: none;
+	margin: 0;
+	width: 18px;
+	height: 18px;
+	accent-color: var(--cs-ink);
+}
+.cs-card,
+.cs-pill {
+	display: flex;
+	cursor: pointer;
+	background: #fff;
+	border: 1.5px solid var(--cs-line);
+}
+.cs-card {
+	flex: 1 1 200px;
+	gap: 10px;
+	align-items: flex-start;
+	padding: 12px 14px;
+	border-radius: 12px;
+}
+.cs-card input {
+	margin-top: 3px;
+}
+.cs-card b,
+.cs-card span span {
+	display: block;
+}
+.cs-card b {
+	font-weight: 600;
+}
+.cs-card span span {
+	font-size: 15px;
+	line-height: 1.35;
+}
+.cs-pill {
+	align-items: center;
+	gap: 8px;
+	min-height: 46px;
+	padding: 8px 16px 8px 12px;
+	border-radius: 23px;
+	font-weight: 500;
+}
+.cs-card:has(:checked),
+.cs-pill:has(:checked) {
+	background: var(--cs-tint);
+	border-color: var(--cs-ink);
+}
+.cs-err {
+	margin-top: 10px;
+	color: var(--cs-err);
+	font-weight: 500;
+}
+.cs-lab {
+	display: block;
+	margin-bottom: 6px;
+	font-weight: 600;
+}
+.cs-lab span {
+	font-weight: 400;
+	color: var(--cs-muted);
+}
+.cs-input {
+	display: block;
+	width: 100%;
+	min-height: 48px;
+	padding: 10px 14px;
+	border: 1.5px solid var(--cs-line);
+	border-radius: 10px;
+	font: inherit;
+	color: var(--cs-ink);
+	background: #fff;
+}
+.cs-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 54px;
+	padding: 12px 20px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--cs-red);
+	color: #fff;
+	font: 600 18px var(--cs-font);
+	text-decoration: none;
+	cursor: pointer;
+}
+form > .cs-btn {
+	width: 100%;
+}
+
+/* ── thank-you screen ── */
+.cs-tip {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	padding: 24px;
+	border-radius: 14px;
+	background: var(--cs-tint);
+}
+.cs-tip div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.cs-tip .cs-btn {
+	flex: 1 1 130px;
+}
+.cs-tip .cs-alt {
+	background: #fff;
+	color: var(--cs-ink);
+	border: 1.5px solid var(--cs-ink);
+}
+.cs-help strong {
+	font-weight: 600;
+}
+.cs-back {
+	align-self: flex-start;
+	min-height: 44px;
+	margin-top: -12px;
+	padding: 8px 0;
+	border: 0;
+	background: none;
+	color: var(--cs-ink);
+	font: 600 16px var(--cs-font);
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+/* ── journal preview ── */
+.cs-try {
+	background: var(--cs-band);
+	padding: clamp(32px, 4vw, 56px) clamp(20px, 4vw, 56px);
+}
+.cs-try > div {
+	max-width: 1120px;
+	margin: 0 auto;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 32px clamp(32px, 5vw, 72px);
+}
+.cs-book {
+	flex: 1 1 260px;
+	display: flex;
+	justify-content: center;
+}
+.cs-book svg {
+	display: block;
+	width: clamp(220px, 26vw, 320px);
+	height: auto;
+}
+.cs-pick {
+	flex: 2 1 320px;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+.cs-letters {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(clamp(48px, 5.5vw, 70px), 1fr));
+	gap: 8px;
+}
+.cs-letters button {
+	display: block;
+	height: 52px;
+	padding: 0 5px;
+	border: 0;
+	border-radius: 8px;
+	background: #fff;
+	color: var(--cs-ink);
+	cursor: pointer;
+}
+.cs-letters button[aria-pressed="true"] {
+	background: var(--cs-red);
+	color: #fff;
+}
+.cs-letters svg {
+	display: block;
+	width: 100%;
+	height: 26px;
+}
+.cs-covers button {
+	display: grid;
+	place-items: center;
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	border: 3px solid var(--cs-band);
+	border-radius: 10px;
+	cursor: pointer;
+}
+.cs-covers button[aria-pressed="true"] {
+	box-shadow: 0 0 0 2.5px var(--cs-ink);
+}
+.cs-covers svg {
+	display: block;
+	width: 28px;
+	height: 28px;
+}
