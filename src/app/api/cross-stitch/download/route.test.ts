@@ -63,7 +63,9 @@ describe("POST /api/cross-stitch/download", () => {
 		expect(vi.mocked(db.bumpRate).mock.calls.map((c) => c[0])).toEqual(["DL#203.0.113.9", "DL"]);
 
 		counts(21, 1);
+		vi.mocked(db.bumpRate).mockClear();
 		expect((await post(body)).status).toBe(429);
+		expect(vi.mocked(db.bumpRate).mock.calls.map((c) => c[0])).toEqual(["DL#unknown"]);
 		counts(1, 5001);
 		expect((await post(body)).status).toBe(429);
 		expect(db.recordDownload).toHaveBeenCalledTimes(1);

@@ -18,11 +18,9 @@ export async function POST(req: Request) {
 		const record = parseDownload(await readJson(req));
 		if (!record) return json({ error: "bad record" }, 400);
 		const now = new Date().toISOString();
-		const [mine, everyone] = await Promise.all([
-			bumpRate(`DL#${client(req)}`, now.slice(0, 13)),
-			bumpRate("DL", now.slice(0, 10), 2 * 86400),
-		]);
-		if (mine > PER_CLIENT_PER_HOUR || everyone > PER_DAY) return json({ error: "too many" }, 429);
+		// one client over its limit never uses up everyone else's daily allowance
+		if ((await bumpRate(`DL#${client(req)}`, now.slice(0, 13))) > PER_CLIENT_PER_HOUR) return json({ error: "too many" }, 429);
+		if ((await bumpRate("DL", now.slice(0, 10), 2 * 86400)) > PER_DAY) return json({ error: "too many" }, 429);
 		await recordDownload(record);
 		return new Response(null, { status: 204 });
 	});
